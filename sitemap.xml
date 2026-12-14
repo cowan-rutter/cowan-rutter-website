@@ -216,11 +216,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://cowanandrutter.com/listings/first-second-floor-premises-416-kings-road-london-cr-lst-88/</loc>
-    <lastmod>2026-07-25</lastmod>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://cowanandrutter.com/listings/ground-floor-britannia-house-britannia-way-britannia-road-london-cr-lst-112/</loc>
     <lastmod>2026-11-23</lastmod>
     <priority>0.6</priority>
@@ -241,8 +236,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://cowanandrutter.com/listings/584-kings-road-london-cr-lst-110/</loc>
+    <loc>https://cowanandrutter.com/listings/584-kings-road-fulham-cr-lst-110/</loc>
     <lastmod>2026-09-09</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cowanandrutter.com/listings/unit-4-531-533-kings-road-cr-lst-117/</loc>
+    <lastmod>2026-12-14</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
@@ -251,12 +251,12 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://cowanandrutter.com/listings/unit-6-talina-centre-unit-6-12-the-talina-centre-bagleys-lane-cr-lst-106/</loc>
+    <loc>https://cowanandrutter.com/listings/unit-6-12-the-talina-centre-bagleys-lane-cr-lst-106/</loc>
     <lastmod>2026-08-25</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://cowanandrutter.com/listings/penthouse-suite-531-533-kings-road-london-sw10-0tz-cr-lst-113/</loc>
+    <loc>https://cowanandrutter.com/listings/unit-22-penthouse-suite-531-533-kings-road-london-cr-lst-113/</loc>
     <lastmod>2026-11-24</lastmod>
     <priority>0.6</priority>
   </url>
