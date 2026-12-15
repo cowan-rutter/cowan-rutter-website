@@ -270,6 +270,12 @@ function facts(l) {
             +'<input type="hidden" name="property" value="'+esc(l.title)+' — '+esc(l.address)+', '+esc(l.postcode)+'">'
             +'<input type="hidden" name="transaction" value="'+(l.status||'let')+'">'
             +'<input type="hidden" name="category"    value="'+(l.category||'commercial')+'">'
+            // Honeypot: hidden from people, filled in by bots. The CRM drops any
+            // enquiry that has it set.
+            +'<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">'
+              +'<label for="ps-company-website">Company website</label>'
+              +'<input type="text" id="ps-company-website" name="company_website" tabindex="-1" autocomplete="off">'
+            +'</div>'
             +'<p style="font-size:.82rem;line-height:1.55;color:#3a4560;margin:0 0 14px;">Please provide us with your requirements so we can arrange a viewing or, if this property is no longer suitable, find you the ideal alternative options.</p>'
             +'<div style="display:grid;gap:10px;margin-bottom:14px;">'
               +'<input type="text" name="from_name" placeholder="Your name *" required style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
@@ -347,7 +353,6 @@ function facts(l) {
     if (viewForm) {
       viewForm.addEventListener('submit', function(e) {
         e.preventDefault();
-        if (typeof emailjs === 'undefined') { alert('Email service not available. Please call 020 7349 6666.'); return; }
         var btn = document.getElementById('ps-view-submit');
         if (btn) { btn.textContent = 'Sending…'; btn.disabled = true; }
         var d = Object.fromEntries(new FormData(viewForm));
@@ -355,7 +360,10 @@ function facts(l) {
                     + '\nBudget: ' + (d.budget_min || 'No min') + ' – ' + (d.budget_max || 'No max')
                     + (d.message ? '\n\nAdditional requirements:\n' + d.message : '');
 
-        // Mirror into the property database (silent — never blocks the form)
+        // The CRM is told FIRST, and never depends on EmailJS. This used to
+        // sit after an `if (typeof emailjs === 'undefined') return`, so anyone
+        // whose ad blocker stopped the EmailJS script got an error and the
+        // viewing request never reached the CRM at all. Same as js/main.js.
         fetch('https://web-production-3d01.up.railway.app/api/enquiry', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -370,9 +378,17 @@ function facts(l) {
             interest:    'Arrange a viewing',
             transaction: d.transaction || 'let',
             category:    d.category   || 'commercial',
-            message:     msgBody
+            message:     msgBody,
+            company_website: d.company_website || ''
           })
-        }).catch(function(){});
+        }).catch(function(){ /* CRM offline — the email copy still sends */ });
+
+        var done = '<p style="color:#0e1f44;font-family:inherit;font-size:.95rem;padding:16px 0;text-align:center;">Thank you — we will be in touch shortly to arrange your viewing.</p>';
+        if (typeof emailjs === 'undefined') {
+          // The request is already in the CRM; only the email copy is lost.
+          viewForm.innerHTML = done;
+          return;
+        }
 
         emailjs.send('service_j0aq6ii','template_868qre6',{
           from_name:  d.from_name  || '',
@@ -383,7 +399,7 @@ function facts(l) {
           message:    msgBody,
           subject:    'Viewing request — ' + (d.property || 'Property enquiry')
         }).then(function(){
-          viewForm.innerHTML = '<p style="color:#0e1f44;font-family:inherit;font-size:.95rem;padding:16px 0;text-align:center;">Thank you — we will be in touch shortly to arrange your viewing.</p>';
+          viewForm.innerHTML = done;
         },function(){
           if (btn) { btn.textContent = 'Arrange a Viewing'; btn.disabled = false; }
           alert('Something went wrong. Please call 020 7349 6666.');
