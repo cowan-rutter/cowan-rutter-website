@@ -209,7 +209,64 @@ def build_facts(listing):
     return "\n      ".join(facts)
 
 
-def build_page(listing):
+def kind_label(listing):
+    """What the unit is, in words a searcher uses: Office, Retail, Industrial.
+
+    The CRM's property type where it says something ("Office Suite", "Retail
+    Unit", "Creative / Art Studio"), otherwise the use class.
+    """
+    t = (listing.get("type") or "").strip()
+    if t and t.lower() not in ("property", "residential"):
+        return t
+    if listing.get("category") == "residential":
+        return "Residential property"
+    use = (listing.get("use") or "").strip()
+    return use.capitalize() if use else "Commercial property"
+
+
+def is_available(status_label):
+    return status_label in ("To Let", "For Sale", "Available")
+
+
+def offer_phrase(listing, status_label):
+    """' to let' / ' for sale' while available, otherwise ', let agreed' etc."""
+    if is_available(status_label):
+        return " for sale" if listing.get("status") == "sale" else " to let"
+    return ", " + status_label.lower()
+
+
+def trim_words(text, limit=155):
+    """Cut text to the limit at a sentence end if one is close, else a word."""
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    stop = cut.rfind(". ")
+    if stop >= limit * 0.6:
+        return cut[:stop + 1]
+    space = cut.rfind(" ")
+    return (cut[:space] if space > 0 else cut).rstrip(",;:—- ") + "…"
+
+
+def page_title(listing, address, status_label, duplicate=False):
+    """e.g. 'Retail to let — 591-593 Kings Road, SW6 2EH | Cowan & Rutter'."""
+    where = address
+    pc = (listing.get("postcode") or "").strip()
+    if pc and pc.replace(" ", "").lower() not in where.replace(" ", "").lower():
+        where = f"{where}, {pc}"
+    if duplicate and listing.get("sqft"):
+        where = f"{where} ({sqft_text(listing['sqft'])} sq ft)"
+    return f"{kind_label(listing)}{offer_phrase(listing, status_label)} — {where} | Cowan & Rutter"
+
+
+def sqft_text(value):
+    try:
+        return f"{int(float(value)):,}"
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def build_page(listing, duplicate_titles=frozenset()):
     address = listing.get("title") or listing.get("address") or "Property"
     area = listing.get("area") or ""
     category = listing.get("category") or "commercial"
@@ -233,7 +290,23 @@ def build_page(listing):
 
     blurb = listing.get("blurb") or ""
     blurb_plain = re.sub(r"\s+", " ", blurb).strip()
-    description = blurb_plain[:155] if blurb_plain else f"{address}, {area} — {category_label} {status_label.lower()} with Cowan & Rutter, established West London property consultants."
+    lead = f"{kind_label(listing)}"
+    if is_available(status_label):
+        lead += offer_phrase(listing, status_label)
+    lead += f" at {address}"
+    pc = (listing.get("postcode") or "").strip()
+    if pc and pc.replace(" ", "").lower() not in address.replace(" ", "").lower():
+        lead += f", {pc}"
+    if not is_available(status_label):
+        lead += f" ({status_label.lower()})"
+    bits = []
+    if listing.get("sqft"):
+        bits.append(f"{sqft_text(listing['sqft'])} sq ft")
+    price_text = html.unescape(fmt_price(listing))
+    if price_text and price_text != "Price on application":
+        bits.append(price_text)
+    lead += (": " + ", ".join(bits) + "." if bits else ".")
+    description = trim_words(f"{lead} {blurb_plain}" if blurb_plain else lead)
     description = esc(description)
 
     slug = slugify(f"{address}-{listing['id']}")
@@ -335,8 +408,8 @@ def build_page(listing):
         "url": canonical,
         "address": {
             "@type": "PostalAddress",
-            "streetAddress": listing.get("address") or address,
-            "addressLocality": area or "London",
+            "streetAddress": (listing.get("address") or address).strip().rstrip(","),
+            "addressLocality": "London",
             "postalCode": listing.get("postcode") or "",
             "addressCountry": "GB",
         },
@@ -405,7 +478,8 @@ def build_page(listing):
     footer = FOOTER_HTML.format(root="../../")
 
     page = PAGE_TEMPLATE.format(
-        title=esc(f"{address} — Cowan & Rutter"),
+        title=esc(page_title(listing, address, status_label,
+                             duplicate=address in duplicate_titles)),
         description=description,
         canonical=canonical,
         og_image=og_image,
@@ -438,6 +512,87 @@ STATIC_SITEMAP_URLS = [
     ("privacy-statement/", "0.3"),
     ("cookie-statement/", "0.3"),
 ]
+
+
+def write_forward(directory, new_slug):
+    """A page at an old listing address that sends people and search engines on."""
+    url = f"{SITE_URL}/{OUT_DIR}/{new_slug}/"
+    with open(os.path.join(directory, "index.html"), "w") as f:
+        f.write(
+            "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\" />\n"
+            f"  <meta http-equiv=\"refresh\" content=\"0; url={url}\" />\n"
+            f"  <link rel=\"canonical\" href=\"{url}\" />\n"
+            "  <meta name=\"robots\" content=\"noindex, follow\" />\n"
+            "  <title>This property has moved</title>\n</head>\n<body>\n"
+            f"  <p>This property is now at <a href=\"{url}\">{url}</a>.</p>\n</body>\n</html>\n"
+        )
+
+
+CARDS_START = "<!-- LISTING-CARDS:START -->"
+CARDS_END = "<!-- LISTING-CARDS:END -->"
+PROPERTIES_PAGE = os.path.join("properties", "index.html")
+STATUS_RANK = {"under-offer": 3, "sold": 4, "sold-stc": 4, "let-agreed": 5, "withdrawn": 6}
+
+
+def write_cards(listings):
+    """Write the commercial property cards into the search page itself.
+
+    The page's script replaces them with the live list as soon as it loads, so
+    visitors see exactly what they saw before; search engines get a real link
+    to every property page without having to run the script. Same order as
+    the page's default sort: featured, then for sale, to let, under offer…,
+    newest first within each.
+    """
+    if not os.path.exists(PROPERTIES_PAGE):
+        return
+    with open(PROPERTIES_PAGE) as f:
+        src = f.read()
+    if CARDS_START not in src or CARDS_END not in src:
+        print("Skipped property cards: markers missing")
+        return
+
+    def rank(l):
+        if l.get("featured"):
+            return 0
+        s = str(l.get("listingStatus") or "available").lower().replace(" ", "-")
+        return STATUS_RANK.get(s, 1 if l.get("status") == "sale" else 2)
+
+    live = [l for l in listings if l.get("id") and l.get("category", "commercial") != "residential"]
+    live.sort(key=lambda l: str(l.get("added") or ""), reverse=True)
+    live.sort(key=rank)
+    cards = []
+    for l in live:
+        address = l.get("title") or l.get("address") or "Property"
+        href = f"/{OUT_DIR}/{slugify(address + '-' + l['id'])}/"
+        photos = l.get("photos") or []
+        img = esc(sized(photos[0], 760)) if photos else "/img/no-photo.svg"
+        s = str(l.get("listingStatus") or "available").lower().replace(" ", "-")
+        label = {"under-offer": "Under Offer", "let-agreed": "Let Agreed", "sold": "Sold",
+                 "sold-stc": "Sold STC", "withdrawn": "Withdrawn"}.get(
+            s, "For Sale" if l.get("status") == "sale" else "To Let")
+        mod = " ps-badge--uo" if s == "under-offer" else (" ps-badge--sold" if label in ("Let Agreed", "Sold", "Sold STC", "Withdrawn") else "")
+        addr = (l.get("address") or "").strip()
+        pc = l.get("postcode") or ""
+        addr_line = esc(addr) + (", " + esc(pc) if pc else "") if addr and addr != address else esc(pc)
+        meta = esc((l.get("use") or "").capitalize())
+        if l.get("sqft"):
+            meta += f" · {sqft_text(l['sqft'])} sq ft"
+        cards.append(
+            f'<article class="ps-card" data-static="1"><div class="ps-card-media">'
+            f'<img src="{img}" alt="{esc(address)}" loading="lazy" decoding="async">'
+            f'<div class="ps-badges"><span class="ps-badge{mod}">{label}</span></div></div>'
+            f'<div class="ps-card-body"><div class="ps-price">{fmt_price(l)}</div>'
+            f'<div class="ps-title"><a class="ps-card-link" href="{href}">{esc(address)}</a></div>'
+            f'<div class="ps-addr">{addr_line}</div><div class="ps-rule"></div>'
+            f'<div class="ps-meta">{meta}</div></div></article>'
+        )
+    block = "\n" + "\n".join(cards) + "\n"
+    new_src = re.sub(re.escape(CARDS_START) + r".*?" + re.escape(CARDS_END),
+                     lambda m: CARDS_START + block + CARDS_END, src, flags=re.S)
+    if new_src != src:
+        with open(PROPERTIES_PAGE, "w") as f:
+            f.write(new_src)
+        print(f"Updated property cards ({len(cards)})")
 
 
 def write_sitemap(entries):
@@ -487,10 +642,12 @@ def main():
     current_slugs = set()
     written = []
     entries = []
+    names = [(l.get("title") or l.get("address") or "Property") for l in listings if l.get("id")]
+    duplicate_titles = frozenset(n for n in names if names.count(n) > 1)
     for listing in listings:
         if not listing.get("id"):
             continue
-        slug, page = build_page(listing)
+        slug, page = build_page(listing, duplicate_titles)
         current_slugs.add(slug)
         out_path = os.path.join(OUT_DIR, slug, "index.html")
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -506,14 +663,27 @@ def main():
             "lastmod": listing.get("added") or None,
         })
 
-    # remove stale listing directories (listing deleted/unpublished since last run)
+    # Stale listing directories. A listing still live under a new address
+    # (its name was corrected in the CRM, so its slug changed) keeps a page at
+    # the old address that forwards to the new one; anything else is removed.
+    by_id = {}
+    for slug in current_slugs:
+        m = re.search(r"(cr-lst-\d+)$", slug)
+        if m:
+            by_id[m.group(1)] = slug
     if os.path.isdir(OUT_DIR):
         for entry in os.listdir(OUT_DIR):
             entry_path = os.path.join(OUT_DIR, entry)
-            if os.path.isdir(entry_path) and entry not in current_slugs:
-                import shutil
-                shutil.rmtree(entry_path)
-                print(f"Removed stale listing page: {entry}")
+            if not os.path.isdir(entry_path) or entry in current_slugs:
+                continue
+            m = re.search(r"(cr-lst-\d+)$", entry)
+            if m and m.group(1) in by_id:
+                write_forward(entry_path, by_id[m.group(1)])
+                print(f"Forwarding {entry} -> {by_id[m.group(1)]}")
+                continue
+            import shutil
+            shutil.rmtree(entry_path)
+            print(f"Removed stale listing page: {entry}")
 
     print(f"Generated {len(written)} listing pages.")
 
@@ -522,6 +692,8 @@ def main():
 
     write_sitemap(entries)
     print("Updated sitemap.xml")
+
+    write_cards(listings)
 
 
 

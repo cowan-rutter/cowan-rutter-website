@@ -136,6 +136,9 @@ els.status.addEventListener('change', function () { state.status = this.value; s
   function renderLoading() {
     els.count.textContent = '';
     els.countLabel.textContent = 'Loading properties…';
+    // The page already carries this week's cards (written into it for search
+    // engines); keep them on screen until the live list replaces them.
+    if (els.grid.querySelector('[data-static]')) return;
     var card = '<article class="ps-card ps-card--skeleton" aria-hidden="true">'
       + '<div class="ps-card-media"></div>'
       + '<div class="ps-card-body"><span class="ps-skl ps-skl-lg"></span>'
