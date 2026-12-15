@@ -79,6 +79,17 @@
       var data = Object.fromEntries(new FormData(form));
       var params = new URLSearchParams(window.location.search);
 
+      // Full listing pages link here as contact/?property=cr-lst-<n>. That id
+      // names the exact unit, so it also goes to the CRM as `ref`, which
+      // the CRM matches to the unit directly. The URL is checked first, in
+      // case the visitor edits the pre-filled property box.
+      var LISTING_ID = /^cr-lst-\d+$/i;
+      var unitRef = '';
+      var urlProperty = (params.get('property') || '').trim();
+      var formProperty = (data.property || '').trim();
+      if (LISTING_ID.test(urlProperty)) unitRef = urlProperty;
+      else if (LISTING_ID.test(formProperty)) unitRef = formProperty;
+
       // The database is told FIRST, and never depends on EmailJS.
       // This used to sit after an `if (typeof emailjs === 'undefined') return`,
       // so anyone whose ad blocker stopped the EmailJS script — jsdelivr and
@@ -92,6 +103,7 @@
           from_email:  data.from_email || '',
           phone:       data.phone      || '',
           property:    data.property   || '',
+          ref:         unitRef,
           interest:    data.interest   || 'General Enquiry',
           message:     data.message    || '',
           transaction: params.get('transaction') || '',

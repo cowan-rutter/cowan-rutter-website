@@ -1,46 +1,117 @@
-# Cowan &amp; Rutter — Website
+# Cowan & Rutter website
 
-A boutique real estate property consultancy website for **Cowan &amp; Rutter**,
-based on the King's Road in Chelsea, London. This is a static refresh of
-[cowanandrutter.co.uk](https://www.cowanandrutter.co.uk/), adopting a sharp,
-confident theme of dark blue, red and white.
+The public website of Cowan & Rutter Property Services Ltd, served at
+[cowanandrutter.com](https://cowanandrutter.com).
+
+It is a plain static site (HTML, CSS and JavaScript, no build step), hosted on
+GitHub Pages from the `main` branch of this repository. The `CNAME` file points
+Pages at the domain.
+
+Property listings and enquiries are not kept here. They live in the company CRM
+(repository `cowan-rutter/cr-property-db`, hosted on Railway), and the site talks
+to it only through the CRM's public endpoints.
 
 ## Pages
 
-| Page | File | Description |
-|------|------|-------------|
-| Home | `index.html` | Wide cinematic London hero with special effects (slow Ken Burns zoom, layered gradient wash, moving sheen, scroll parallax), firm introduction, services preview and call to action. |
-| Services | `services.html` | The three core disciplines — **Commercial Agency**, **Residential Agency** and **Management** — with detailed descriptions. |
-| Contact | `contact.html` | Office details, enquiry form and an embedded map of the Chelsea office. |
+Each page is a folder with an `index.html`, so URLs read `/services/`,
+`/contact/` and so on.
 
-## Structure
+| Path | Page |
+| --- | --- |
+| `index.html` | Home |
+| `services/` | Services |
+| `properties/` | Property search: every live listing, with filters, a map and a quick-view panel with the "Arrange a Viewing" form |
+| `listings/<slug>/` | One full page per listing (generated, see below) |
+| `team/`, `about/`, `clients/`, `testimonials/` | About the firm |
+| `contact/` | Contact details and the enquiry form |
+| `privacy-statement/`, `cookie-statement/` | Legal pages |
+| `404.html` | Not-found page |
 
-```
-website/
-├── index.html
-├── services.html
-├── contact.html
-├── css/
-│   └── styles.css
-└── js/
-    └── main.js
-```
+`contact.html`, `services.html`, `team.html` and `properties.html` in the root
+only redirect old links to the folder versions above.
 
-## Design
+Shared files:
 
-- **Typography:** Cormorant Garamond (serif headings) + Jost (sans body), via Google Fonts.
-- **Palette:** Dark blue `#0e1f44`, red `#c1121f`, white `#ffffff`.
-- **Effects:** Cinematic hero animation, scroll-reveal sections, sticky translucent header, responsive mobile navigation.
+- `css/styles.css`: site-wide styles. `css/property-search.css` and
+  `css/leaflet.css` are for the property search page and its map.
+- `js/main.js`: navigation, footer and the contact form.
+- `js/listings.js`: loads the live listings from the CRM for the search page,
+  with a built-in list as a fallback if the CRM cannot be reached.
+- `js/property-search.js`: the search page itself, including the viewing form.
+- `js/listing-gallery.js`, `js/listing-share.js`: photo gallery and share button
+  on the full listing pages.
+- `js/analytics.js`: analytics loader. It does nothing until IDs are added to it.
+- `img/`: photographs and logo.
+
+## Link to the CRM
+
+The site uses three CRM endpoints, all on
+`https://web-production-3d01.up.railway.app`:
+
+| Endpoint | Used by |
+| --- | --- |
+| `GET /api/listings` | The property search page (live, in the visitor's browser) and the listing page generator (every 30 minutes). |
+| `GET /listing-photos/<id>/image?w=<width>` | Listing photos, resized to the size they are shown at. |
+| `POST /api/enquiry` | The contact form and the viewing form. |
+
+The CRM only accepts browser requests to its `/api/` addresses from
+`https://cowanandrutter.com` and `https://www.cowanandrutter.com`. A copy of the
+site served from any other address (a preview, or a local copy) shows the
+fallback listings and cannot send enquiries to the CRM.
+
+### Enquiries
+
+Both forms send every enquiry to the CRM **first**, and then send an email copy
+through EmailJS. The CRM copy does not depend on EmailJS, so an enquiry still
+reaches the CRM when an ad blocker stops the EmailJS script.
+
+Each form includes a hidden "honeypot" field, `company_website`. People never
+see it; bots tend to fill it in, and the CRM silently drops any enquiry where it
+is filled.
+
+When an enquiry is about a particular listing, the form sends the listing id
+(`cr-lst-<n>`) as `ref`, so the CRM files the enquiry against that exact unit
+rather than guessing from the address. The full listing pages link to
+`/contact/?property=cr-lst-<n>` for this.
+
+## Listing workflow
+
+1. In the CRM, a listing appears on the website when its project's website
+   listing has **Show on website** switched on. Switching it off removes it.
+2. The property search page reads the CRM live, so changes show there
+   straight away.
+3. Every 30 minutes the GitHub Action `.github/workflows/generate-listings.yml`
+   runs `scripts/generate_listing_pages.py`. It reads `/api/listings` and
+   writes:
+   - `listings/<slug>/index.html` for each live listing (plus
+     `listings/_index.json`),
+   - `sitemap.xml`,
+   - the plain list of listings between the `LISTING-INDEX:START` and
+     `LISTING-INDEX:END` markers in `properties/index.html`.
+
+   It commits any changes to `main` as "Auto-update listing pages and sitemap".
+   It can also be run by hand from the repository's Actions tab ("Run
+   workflow").
+
+**Do not edit these generated files by hand.** The next run overwrites them.
+Change the listing in the CRM, or change the generator script, instead. The
+rest of `properties/index.html` (outside the markers) is ordinary hand-written
+HTML.
+
+## Deployment
+
+GitHub Pages publishes whatever is on `main`, usually within a few minutes of a
+push. Changes go through a pull request and are published by merging it.
+
+Browsers cache scripts. When `js/property-search.js` changes, raise the
+`?v=` number on its `<script>` tag in `properties/index.html` so visitors get
+the new version.
 
 ## Viewing locally
 
-It is a plain static site — open `index.html` in a browser, or serve the folder:
-
-```bash
-cd website
+```sh
 python3 -m http.server 8000
-# then visit http://localhost:8000
 ```
 
-> Hero and section imagery is loaded from Unsplash via URL and requires an
-> internet connection to display.
+Then open http://localhost:8000. Because of the CRM's address restriction above,
+a local copy shows the fallback listings and its forms do not reach the CRM.
