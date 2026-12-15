@@ -70,8 +70,8 @@
 
   /* ---- A listing page links here as ?property=cr-lst-<n> ----
      That id means nothing in an email, so the listing is looked up: the email
-     then names the property, gives its CRM reference (e.g. CR-L012) and shows
-     a small photo. If the lookup has not finished, the id is still sent. */
+     then names the property and gives its CRM reference (e.g. CR-L012). If
+     the lookup has not finished, the id is still sent. */
   var listingInfo = null;
   (function () {
     var raw = (new URLSearchParams(window.location.search).get('property') || '').trim();
@@ -82,13 +82,10 @@
         for (var i = 0; i < list.length; i++) {
           var l = list[i];
           if ((l.id || '').toLowerCase() !== raw.toLowerCase()) continue;
-          var photo = (l.photos && l.photos.length) ? l.photos[0] : '';
-          if (photo && /\/listing-photos\/\d+\/image/.test(photo) && photo.indexOf('?') === -1) photo += '?w=480';
           listingInfo = {
             title: l.title || '',
             text: (l.title || '') + (l.postcode ? ', ' + l.postcode : ''),
-            ref: l.ref || '',
-            image: photo
+            ref: l.ref || ''
           };
           if (propPrefill) propPrefill.value = listingInfo.text;
           return;
@@ -157,7 +154,6 @@
         phone:      data.phone      || '',
         property:   (data.property  || '') + refText,
         property_ref:   listingInfo ? listingInfo.ref : '',
-        property_image: listingInfo ? listingInfo.image : '',
         interest:   data.interest   || 'General Enquiry',
         message:    data.message    || '',
         subject:    data.property
