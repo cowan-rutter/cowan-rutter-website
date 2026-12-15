@@ -390,14 +390,22 @@ function facts(l) {
           return;
         }
 
+        // The email says which unit it is (its CRM reference, e.g. CR-L012)
+        // and carries a small photo of it, so it can be recognised at a glance.
+        var unitRef = l.ref || '';
+        var photo = (l.photos && l.photos.length) ? CR.cover(l, 480, 320) : '';
         emailjs.send('service_j0aq6ii','template_868qre6',{
           from_name:  d.from_name  || '',
           from_email: d.from_email || '',
           phone:      d.phone      || '',
-          property:   d.property   || '',
+          property:   (l.title ? l.title + (l.postcode ? ', ' + l.postcode : '') : (d.property || ''))
+                      + (unitRef ? ' (' + unitRef + ')' : ''),
+          property_ref:   unitRef,
+          property_image: photo,
           interest:   'Arrange a viewing',
           message:    msgBody,
-          subject:    'Viewing request — ' + (d.property || 'Property enquiry')
+          subject:    'Viewing request — ' + (l.title || d.property || 'Property enquiry')
+                      + (unitRef ? ' (' + unitRef + ')' : '')
         }).then(function(){
           viewForm.innerHTML = done;
         },function(){
