@@ -192,7 +192,7 @@ def build_facts(listing):
     if listing.get("baths"):
         facts.append(f"<div><strong>{esc(listing['baths'])}</strong><br>Bathrooms</div>")
     if listing.get("sqft"):
-        facts.append(f"<div><strong>{esc(listing['sqft'])} sq ft</strong><br>{esc(listing.get('measurement') or '')}</div>")
+        facts.append(f"<div><strong>{esc(size_text(listing))} sq ft</strong><br>{esc(listing.get('measurement') or '')}</div>")
     if listing.get("yield"):
         facts.append(f"<div><strong>{esc(listing['yield'])}%</strong><br>Yield</div>")
     if listing.get("tenure"):
@@ -280,8 +280,16 @@ def page_title(listing, address, status_label, duplicate=False):
     if pc and pc.replace(" ", "").lower() not in where.replace(" ", "").lower():
         where = f"{where}, {pc}"
     if duplicate and listing.get("sqft"):
-        where = f"{where} ({sqft_text(listing['sqft'])} sq ft)"
+        where = f"{where} ({size_text(listing)} sq ft)"
     return f"{kind_label(listing)}{offer_phrase(listing, status_label)} — {where} | Cowan & Rutter"
+
+
+def size_text(listing):
+    """'538 – 1,665' where the listing is a range of units, else its size."""
+    lo, hi = listing.get("sizeFrom"), listing.get("sizeTo")
+    if lo and hi and int(lo) != int(hi):
+        return f"{sqft_text(lo)} – {sqft_text(hi)}"
+    return sqft_text(listing.get("sqft"))
 
 
 def sqft_text(value):
@@ -326,7 +334,7 @@ def build_page(listing, duplicate_titles=frozenset()):
         lead += f" ({status_label.lower()})"
     bits = []
     if listing.get("sqft"):
-        bits.append(f"{sqft_text(listing['sqft'])} sq ft")
+        bits.append(f"{size_text(listing)} sq ft")
     price_text = html.unescape(fmt_price(listing)) if is_current(listing) else ""
     if price_text and price_text != "Price on application":
         bits.append(price_text)
@@ -418,7 +426,7 @@ def build_page(listing, duplicate_titles=frozenset()):
             '<a href="../../properties/">See current properties</a> or '
             '<a href="../../contact/">tell us what you are looking for</a>.</p>'
         )
-    sqft_line = f" &middot; {esc(listing['sqft'])} sq ft" if listing.get("sqft") else ""
+    sqft_line = f" &middot; {esc(size_text(listing))} sq ft" if listing.get("sqft") else ""
 
     facts_html = build_facts(listing)
 
@@ -617,7 +625,7 @@ def write_cards(listings):
         addr_line = esc(addr) + (", " + esc(pc) if pc else "") if addr and addr != address else esc(pc)
         meta = esc((l.get("use") or "").capitalize())
         if l.get("sqft"):
-            meta += f" · {sqft_text(l['sqft'])} sq ft"
+            meta += f" · {size_text(l)} sq ft"
         cards.append(
             f'<article class="ps-card" data-static="1"><div class="ps-card-media">'
             f'<img src="{img}" alt="{esc(address)}" loading="lazy" decoding="async">'
@@ -687,7 +695,7 @@ def write_availability(listings):
             href = f"/{OUT_DIR}/{slugify(address + '-' + l['id'])}/"
             bits = []
             if l.get("sqft"):
-                bits.append(f"{sqft_text(l['sqft'])} sq ft")
+                bits.append(f"{size_text(l)} sq ft")
             price = fmt_price(l)
             if price:
                 bits.append(price)

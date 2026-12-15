@@ -219,7 +219,7 @@ els.status.addEventListener('change', function () { state.status = this.value; s
 
 function facts(l) {
     var isCom = l.category === 'commercial', isSale = l.status === 'sale';
-    var sqft = Number(l.sqft).toLocaleString('en-GB');
+    var sqft = CR.sizeText(l);
     var size = l.sqft ? (sqft + ' sq ft' + (l.measurement ? ' (' + l.measurement + ')' : '')) : null;
     var rows = [];
     if (isCom) {

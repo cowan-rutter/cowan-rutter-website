@@ -170,6 +170,13 @@
     }
   }
 
+  // '538 – 1,665' for a listing made up of a range of units, else its size.
+  function sizeText(l) {
+    var lo = Number(l.sizeFrom), hi = Number(l.sizeTo);
+    if (lo && hi && lo !== hi) return lo.toLocaleString('en-GB') + ' – ' + hi.toLocaleString('en-GB');
+    return Number(l.sqft).toLocaleString('en-GB');
+  }
+
   function isCurrent(l) {
     var s = normStatus(l);
     return !(s === 'let-agreed' || s === 'sold' || s === 'sold-stc' || s === 'withdrawn');
@@ -183,7 +190,7 @@
   }
 
   function metaText(l) {
-    if (l.category === 'commercial') return cap(l.use) + ' · ' + Number(l.sqft).toLocaleString('en-GB') + ' sq ft';
+    if (l.category === 'commercial') return cap(l.use) + ' · ' + sizeText(l) + ' sq ft';
     return l.beds + ' bed · ' + l.baths + ' bath · ' + Number(l.sqft).toLocaleString('en-GB') + ' sq ft';
   }
 
@@ -298,7 +305,7 @@
   window.CR = {
     img: img, cap: cap, formatPrice: formatPrice,
     statusLabel: statusLabel, statusBadge: statusBadge,
-    metaText: metaText, gallery: gallery, cover: cover, annual: annual, isCurrent: isCurrent,
+    metaText: metaText, gallery: gallery, cover: cover, annual: annual, isCurrent: isCurrent, sizeText: sizeText,
     filter: filter, sort: sort,
     typeOptions: [
       { value:'all', label:'Any type' }, { value:'Detached', label:'Detached' },
