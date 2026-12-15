@@ -26,13 +26,17 @@
     }
     if (!main || shots.length < 2) return;   // one photograph needs no controls
 
+    var alts = null;
+    try { alts = JSON.parse(main.getAttribute('data-alts') || 'null'); } catch (e) { alts = null; }
     var i = 0;
 
     function show(n) {
       i = (n + shots.length) % shots.length;          // loop both ways
       main.src = shots[i];
-      main.alt = main.getAttribute('data-alt-base') + ' — photograph ' + (i + 1) +
-                 ' of ' + shots.length;
+      // Each photo's own description (its caption in the CRM) where there is
+      // one; otherwise which photo it is.
+      main.alt = (alts && alts[i]) ||
+                 (main.getAttribute('data-alt-base') + ': photo ' + (i + 1) + ' of ' + shots.length);
       if (count) count.textContent = (i + 1) + ' / ' + shots.length;
       thumbs.forEach(function (t, n2) { t.classList.toggle('is-current', n2 === i); });
       preload(i + 1); preload(i - 1);

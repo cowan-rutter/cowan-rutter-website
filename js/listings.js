@@ -142,7 +142,10 @@
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
   function formatPrice(l) {
+    // A property that has been let or sold shows that, not its old asking price.
+    if (!isCurrent(l)) return statusLabel(l);
     if (l.priceDisplay) return l.priceDisplay;
+    if (!l.price) return 'Price on application';
     if (l.priceUnit === 'poa') return 'Price on application';
     var n = '£' + Number(l.price).toLocaleString('en-GB');
     if (l.priceUnit === 'pcm') return n + ' pcm';
@@ -165,6 +168,11 @@
       case 'withdrawn':   return 'Withdrawn';
       default:            return l.status === 'sale' ? 'For Sale' : 'To Let';
     }
+  }
+
+  function isCurrent(l) {
+    var s = normStatus(l);
+    return !(s === 'let-agreed' || s === 'sold' || s === 'sold-stc' || s === 'withdrawn');
   }
 
   function statusBadge(l) {
@@ -198,7 +206,13 @@
   function filter(list, f) {
     return list.filter(function (l) {
       if (f.category && f.category !== 'all' && l.category !== f.category) return false;
-      if (f.status && f.status !== 'all' && l.status !== f.status) return false;
+      // Withdrawn properties are never shown.
+      if (normStatus(l) === 'withdrawn') return false;
+      if (f.status === 'done') { if (isCurrent(l)) return false; }
+      else if (f.status && f.status !== 'all') {
+        if (!isCurrent(l)) return false;
+        if ((f.status === 'let' || f.status === 'sale') && l.status !== f.status) return false;
+      }
       if (f.category === 'commercial') {
         if (f.use && f.use !== 'all' && l.use !== f.use) return false;
         if (f.size && f.size !== 'all') {
@@ -284,7 +298,7 @@
   window.CR = {
     img: img, cap: cap, formatPrice: formatPrice,
     statusLabel: statusLabel, statusBadge: statusBadge,
-    metaText: metaText, gallery: gallery, cover: cover, annual: annual,
+    metaText: metaText, gallery: gallery, cover: cover, annual: annual, isCurrent: isCurrent,
     filter: filter, sort: sort,
     typeOptions: [
       { value:'all', label:'Any type' }, { value:'Detached', label:'Detached' },
@@ -300,8 +314,11 @@
       { value:'all', label:'Any use' }, { value:'retail', label:'Retail' },
       { value:'office', label:'Office' }, { value:'industrial', label:'Industrial' }
     ],
+    // Current means on the market (available or under offer). Let agreed and
+    // sold properties are shown only when asked for, as recent deals.
     statusOptions: [
-      { value:'all', label:'Sale & to let' }, { value:'sale', label:'For sale' }, { value:'let', label:'To let' }
+      { value:'current', label:'Available & under offer' }, { value:'let', label:'To let' },
+      { value:'sale', label:'For sale' }, { value:'done', label:'Recently let or sold' }
     ],
     priceSaleOptions: [
       { value:'all', label:'Any price' }, { value:'s-0-1m', label:'Up to £1m' },

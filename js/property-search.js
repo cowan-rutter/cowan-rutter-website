@@ -7,7 +7,7 @@
   if (!CR || !DATA) { console.warn('[property-search] listings.js must load before property-search.js'); return; }
 
   var FAV_KEY = 'cr-fav';
-  var state = { category:'commercial', status:'all', type:'all', beds:'all', use:'all', price:'all', size:'all', sort:'featured', view:'grid', favs:loadFavs(), quickId:null };
+  var state = { category:'commercial', status:'current', type:'all', beds:'all', use:'all', price:'all', size:'all', sort:'featured', view:'grid', favs:loadFavs(), quickId:null };
 
   var $ = function (s) { return document.querySelector(s); };
   var els = {
@@ -76,8 +76,8 @@ els.status.addEventListener('change', function () { state.status = this.value; s
     render();
   }
   function clearAll() {
-    state.category = 'commercial'; state.status = 'all'; state.type = 'all'; state.beds = 'all'; state.use = 'all'; state.price = 'all'; state.size = 'all';
-    els.status.value = 'all'; els.type.value = 'all'; els.beds.value = 'all'; els.use.value = 'all'; els.price.value = 'all'; els.size.value = 'all';
+    state.category = 'commercial'; state.status = 'current'; state.type = 'all'; state.beds = 'all'; state.use = 'all'; state.price = 'all'; state.size = 'all';
+    els.status.value = 'current'; els.type.value = 'all'; els.beds.value = 'all'; els.use.value = 'all'; els.price.value = 'all'; els.size.value = 'all';
     render();
   }
   function toggleFav(id) { if (state.favs[id]) delete state.favs[id]; else state.favs[id] = true; saveFavs(); render(); if (state.quickId === id) renderPanelFav(); }
@@ -101,7 +101,7 @@ els.status.addEventListener('change', function () { state.status = this.value; s
 
   function renderChips() {
     var c = [], isCom = state.category === 'commercial';
-    if (state.status !== 'all') c.push({label: state.status === 'sale' ? 'For sale' : 'To let', clear:function(){state.status='all';render();}});
+    if (state.status !== 'current') c.push({label: {sale:'For sale', let:'To let', done:'Recently let or sold'}[state.status] || state.status, clear:function(){state.status='current';els.status.value='current';render();}});
     if (!isCom && state.type !== 'all') c.push({label:state.type, clear:function(){state.type='all';render();}});
     if (!isCom && state.beds !== 'all') c.push({label:state.beds+'+ beds', clear:function(){state.beds='all';render();}});
     if (!isCom && state.price !== 'all') { var po=find(priceOpts(),state.price); if(po) c.push({label:po.label,clear:function(){state.price='all';render();}}); }
@@ -116,7 +116,7 @@ els.status.addEventListener('change', function () { state.status = this.value; s
     var fav = !!state.favs[l.id];
     return '<article class="ps-card" data-id="'+l.id+'">'
       +'<div class="ps-card-media">'
-        +'<img src="'+CR.cover(l,760,560)+'" alt="'+esc(l.title)+'" loading="lazy" decoding="async" onload="this.classList.add(\'is-loaded\')" onerror="this.style.opacity=0">'
+        +'<img src="'+CR.cover(l,760,560)+'" alt="'+esc((l.photoCaptions && l.photoCaptions[0]) || l.title)+'" loading="lazy" decoding="async" onload="this.classList.add(\'is-loaded\')" onerror="this.style.opacity=0">'
         +'<div class="ps-badges">'+CR.statusBadge(l)+(l.featured?'<span class="ps-badge ps-badge--featured">Featured</span>':'')+'</div>'
         +'<button class="ps-fav'+(fav?' is-fav':'')+'" data-fav="'+l.id+'" aria-label="Save property">'+(fav?'♥':'♡')+'</button>'
       +'</div>'

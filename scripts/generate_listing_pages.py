@@ -110,6 +110,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   </section>
 
   <section class="container" style="max-width:820px;margin:56px auto 60px;padding:0 20px">
+    {gone_note}
     {image_block}
 
     <div style="display:flex;flex-wrap:wrap;gap:24px;margin:28px 0;font-size:.95rem;color:#3a4560">
@@ -224,6 +225,30 @@ def kind_label(listing):
     return use.capitalize() if use else "Commercial property"
 
 
+DONE_STATUSES = ("let-agreed", "sold", "sold-stc", "withdrawn")
+
+
+def norm_status(listing):
+    return str(listing.get("listingStatus") or "available").lower().replace(" ", "-")
+
+
+def is_current(listing):
+    """On the market: available or under offer. Let agreed, sold and
+    withdrawn are not, and their old asking price is not shown."""
+    return norm_status(listing) not in DONE_STATUSES
+
+
+def photo_alt(listing, address, i, total):
+    """What photo i shows: its CRM caption where one has been written, else
+    which photo it is. Never the same words on every photo."""
+    caps = listing.get("photoCaptions") or []
+    cap = (caps[i] if i < len(caps) else "") or ""
+    cap = re.sub(r"\s+", " ", cap).strip()
+    if cap:
+        return cap
+    return f"{address}: photo {i + 1} of {total}" if total > 1 else address
+
+
 def is_available(status_label):
     return status_label in ("To Let", "For Sale", "Available")
 
@@ -302,7 +327,7 @@ def build_page(listing, duplicate_titles=frozenset()):
     bits = []
     if listing.get("sqft"):
         bits.append(f"{sqft_text(listing['sqft'])} sq ft")
-    price_text = html.unescape(fmt_price(listing))
+    price_text = html.unescape(fmt_price(listing)) if is_current(listing) else ""
     if price_text and price_text != "Price on application":
         bits.append(price_text)
     lead += (": " + ", ".join(bits) + "." if bits else ".")
@@ -355,14 +380,15 @@ def build_page(listing, duplicate_titles=frozenset()):
             )
             counter = f'<div class="lg-count">1 / {len(full_urls)}</div>'
 
+        alts = [photo_alt(listing, address, i, len(full_urls)) for i in range(len(full_urls))]
         image_block = (
             f'<div class="lg-frame" data-photos="{photos_json}" tabindex="0" '
             f'role="group" aria-label="Photographs of {esc(address)}">'
             # No width/height attributes: they become presentational hints that
             # beat the CSS aspect-ratio and stretch the image. aspect-ratio
             # already reserves the space, so there is no layout shift.
-            f'<img class="lg-main" src="{esc(hero_url)}" alt="{esc(address)}" '
-            f'data-alt-base="{esc(address)}" fetchpriority="high" />'
+            f'<img class="lg-main" src="{esc(hero_url)}" alt="{esc(alts[0])}" '
+            f'data-alt-base="{esc(address)}" data-alts="{esc(json.dumps(alts))}" fetchpriority="high" />'
             f'{arrows}{counter}</div>'
         )
 
@@ -370,7 +396,7 @@ def build_page(listing, duplicate_titles=frozenset()):
             thumbs = "".join(
                 f'<button type="button" class="lg-thumb" '
                 f'aria-label="Show photograph {i + 1} of {len(full_urls)}">'
-                f'<img src="{esc(sized(p, 500))}" alt="{esc(address)} &mdash; photograph {i + 1}" '
+                f'<img src="{esc(sized(p, 500))}" alt="{esc(alts[i])}" '
                 f'loading="lazy" decoding="async" /></button>'
                 for i, p in enumerate(photos[:12])
             )
@@ -379,7 +405,19 @@ def build_page(listing, duplicate_titles=frozenset()):
                 f'gap:10px;margin-top:10px">{thumbs}</div>'
             )
 
-    price_display = fmt_price(listing)
+    price_display = fmt_price(listing) if is_current(listing) else esc(status_label)
+    gone_note = ""
+    if not is_current(listing):
+        gone_word = {"let-agreed": "let", "sold": "sold", "sold-stc": "sold"}.get(
+            norm_status(listing), "withdrawn")
+        gone_note = (
+            '<p style="margin:0 0 24px;padding:14px 18px;border-left:3px solid var(--brass, #e0303f);'
+            'background:rgba(14,31,68,.04);line-height:1.6">'
+            f'This property has been {gone_word} '
+            'and is no longer available. The details below are kept for reference. '
+            '<a href="../../properties/">See current properties</a> or '
+            '<a href="../../contact/">tell us what you are looking for</a>.</p>'
+        )
     sqft_line = f" &middot; {esc(listing['sqft'])} sq ft" if listing.get("sqft") else ""
 
     facts_html = build_facts(listing)
@@ -387,18 +425,18 @@ def build_page(listing, duplicate_titles=frozenset()):
     # Bold section headings (Jost 600, spaced uppercase — matches the search-panel style)
     h3_style = "font-size:.85rem;font-family:var(--sans);font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--ink);margin:0 0 8px"
 
-    blurb_html = f'<div style="margin-top:20px"><h3 style="{h3_style}">Description</h3><p style="line-height:1.7;margin:0;white-space:pre-line">{esc(blurb.strip())}</p></div>' if blurb_plain else ""
+    blurb_html = f'<div style="margin-top:20px"><h2 style="{h3_style}">Description</h2><p style="line-height:1.7;margin:0;white-space:pre-line">{esc(blurb.strip())}</p></div>' if blurb_plain else ""
 
     key_terms = listing.get("keyTerms") or ""
     key_terms_html = ""
     if key_terms.strip():
         items = "".join(f"<li>{esc(t.strip())}</li>" for t in re.split(r"[\r\n·]+", key_terms) if t.strip())
-        key_terms_html = f'<div style="margin-top:20px"><h3 style="{h3_style}">Key Terms</h3><ul style="padding-left:20px;margin:0">{items}</ul></div>'
+        key_terms_html = f'<div style="margin-top:20px"><h2 style="{h3_style}">Key Terms</h2><ul style="padding-left:20px;margin:0">{items}</ul></div>'
 
     location_text = listing.get("locationText") or ""
     location_html = ""
     if location_text.strip():
-        location_html = f'<div style="margin-top:20px"><h3 style="{h3_style}">Location</h3><p style="line-height:1.7;margin:0;white-space:pre-line">{esc(location_text.strip())}</p></div>'
+        location_html = f'<div style="margin-top:20px"><h2 style="{h3_style}">Location</h2><p style="line-height:1.7;margin:0;white-space:pre-line">{esc(location_text.strip())}</p></div>'
 
     listing_schema = {
         "@context": "https://schema.org",
@@ -441,7 +479,7 @@ def build_page(listing, duplicate_titles=frozenset()):
         listing_schema["numberOfBedrooms"] = listing["beds"]
     if listing.get("baths"):
         listing_schema["numberOfBathroomsTotal"] = listing["baths"]
-    if listing.get("price"):
+    if listing.get("price") and is_current(listing):
         offer = {
             "@type": "Offer",
             "price": listing["price"],
@@ -489,6 +527,7 @@ def build_page(listing, duplicate_titles=frozenset()):
         nav=nav,
         category_label=category_label,
         status_label=status_label,
+        gone_note=gone_note,
         address=esc(address),
         price_display=price_display,
         sqft_line=sqft_line,
@@ -507,6 +546,7 @@ STATIC_SITEMAP_URLS = [
     ("", "1.0"),
     ("properties/", "0.9"),
     ("services/", "0.8"),
+    ("commercial-property/", "0.8"),
     ("team/", "0.7"),
     ("contact/", "0.7"),
     ("privacy-statement/", "0.3"),
@@ -557,7 +597,8 @@ def write_cards(listings):
         s = str(l.get("listingStatus") or "available").lower().replace(" ", "-")
         return STATUS_RANK.get(s, 1 if l.get("status") == "sale" else 2)
 
-    live = [l for l in listings if l.get("id") and l.get("category", "commercial") != "residential"]
+    live = [l for l in listings if l.get("id") and is_current(l)
+            and l.get("category", "commercial") != "residential"]
     live.sort(key=lambda l: str(l.get("added") or ""), reverse=True)
     live.sort(key=rank)
     cards = []
@@ -589,10 +630,85 @@ def write_cards(listings):
     block = "\n" + "\n".join(cards) + "\n"
     new_src = re.sub(re.escape(CARDS_START) + r".*?" + re.escape(CARDS_END),
                      lambda m: CARDS_START + block + CARDS_END, src, flags=re.S)
+    # The count the page shows before its script runs: what is listed above,
+    # never a bare "0".
+    new_src = re.sub(r'(<strong id="ps-count">)[^<]*(</strong> <span id="ps-count-label">)[^<]*(</span>)',
+                     lambda m: f"{m.group(1)}{len(cards)}{m.group(2)}"
+                               f"{'property' if len(cards) == 1 else 'properties'}{m.group(3)}",
+                     new_src)
     if new_src != src:
         with open(PROPERTIES_PAGE, "w") as f:
             f.write(new_src)
         print(f"Updated property cards ({len(cards)})")
+
+
+AVAIL_START = "<!-- AVAILABILITY:START -->"
+AVAIL_END = "<!-- AVAILABILITY:END -->"
+COMMERCIAL_PAGE = os.path.join("commercial-property", "index.html")
+
+
+def space_group(listing):
+    """Offices / Retail and showrooms / Industrial and studios, from the CRM
+    type first (it is the more specific), then the use class."""
+    t = (listing.get("type") or "").lower()
+    use = (listing.get("use") or "").lower()
+    if "industrial" in t or "warehouse" in t or "mixed" in t:
+        return "Industrial, warehouse and mixed use"
+    if "retail" in t or "shop" in t:
+        return "Retail and showrooms"
+    if "office" in t or "studio" in t:
+        return "Offices and studios"
+    return {"retail": "Retail and showrooms", "industrial": "Industrial, warehouse and mixed use"}.get(
+        use, "Offices and studios")
+
+
+def write_availability(listings):
+    """The commercial page's list of what is on the market today, by type."""
+    if not os.path.exists(COMMERCIAL_PAGE):
+        return
+    with open(COMMERCIAL_PAGE) as f:
+        src = f.read()
+    if AVAIL_START not in src or AVAIL_END not in src:
+        return
+    live = [l for l in listings if l.get("id") and is_current(l)
+            and l.get("category", "commercial") != "residential"]
+    order = ["Offices and studios", "Retail and showrooms", "Industrial, warehouse and mixed use"]
+    groups = {g: [] for g in order}
+    for l in live:
+        groups[space_group(l)].append(l)
+    parts = []
+    for g in order:
+        items = sorted(groups[g], key=lambda l: (l.get("title") or "").lower())
+        if not items:
+            continue
+        lis = []
+        for l in items:
+            address = l.get("title") or l.get("address") or "Property"
+            href = f"/{OUT_DIR}/{slugify(address + '-' + l['id'])}/"
+            bits = []
+            if l.get("sqft"):
+                bits.append(f"{sqft_text(l['sqft'])} sq ft")
+            price = fmt_price(l)
+            if price:
+                bits.append(price)
+            if norm_status(l) == "under-offer":
+                bits.append("under offer")
+            if l.get("status") == "sale":
+                bits.append("for sale")
+            lis.append(f'<li><a href="{href}">{esc(address)}</a>'
+                       + (f" &mdash; {' · '.join(bits)}" if bits else "") + "</li>")
+        parts.append(f'<h3 style="margin:28px 0 10px">{esc(g)}</h3>\n<ul class="feature-list">\n'
+                     + "\n".join(lis) + "\n</ul>")
+    if not parts:
+        parts.append('<p>Nothing is on the market at the moment. <a href="/contact/">Tell us what you are '
+                     'looking for</a> and we will let you know when something suitable comes in.</p>')
+    block = "\n" + "\n".join(parts) + "\n"
+    new_src = re.sub(re.escape(AVAIL_START) + r".*?" + re.escape(AVAIL_END),
+                     lambda m: AVAIL_START + block + AVAIL_END, src, flags=re.S)
+    if new_src != src:
+        with open(COMMERCIAL_PAGE, "w") as f:
+            f.write(new_src)
+        print(f"Updated commercial availability ({len(live)})")
 
 
 def write_sitemap(entries):
@@ -694,6 +810,7 @@ def main():
     print("Updated sitemap.xml")
 
     write_cards(listings)
+    write_availability(listings)
 
 
 
