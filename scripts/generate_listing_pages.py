@@ -460,71 +460,6 @@ def write_sitemap(entries):
         f.write(xml)
 
 
-INDEX_START = "<!-- LISTING-INDEX:START -->"
-INDEX_END = "<!-- LISTING-INDEX:END -->"
-PROPERTIES_PAGE = os.path.join("properties", "index.html")
-
-
-def write_listing_index(entries):
-    """Write a plain-HTML list of every live listing into properties/index.html.
-
-    The search grid is rendered in JavaScript, so without this block nothing on
-    the site links to the individual listing pages and search engines can only
-    reach them via the sitemap — which leaves them crawled slowly and ranked
-    poorly. This block gives every property a real internal link.
-    """
-    if not os.path.exists(PROPERTIES_PAGE):
-        print(f"Skipped listing index — {PROPERTIES_PAGE} not found")
-        return
-
-    with open(PROPERTIES_PAGE) as f:
-        src = f.read()
-
-    if INDEX_START not in src or INDEX_END not in src:
-        print(f"Skipped listing index — markers missing in {PROPERTIES_PAGE}")
-        return
-
-    groups = [("Commercial property", "commercial"), ("Residential property", "residential")]
-    sections = []
-    for heading, category in groups:
-        items = [e for e in entries if e["category"] == category]
-        if not items:
-            continue
-        items.sort(key=lambda e: e["title"].lower())
-        lis = "\n".join(
-            '          <li><a href="{path}">{title}</a>{meta}</li>'.format(
-                path=e["path"],
-                title=esc(e["title"]),
-                meta=f' <span>&middot; {esc(e["meta"])}</span>' if e["meta"] else "",
-            )
-            for e in items
-        )
-        sections.append(
-            f"      <h3>{heading}</h3>\n        <ul>\n{lis}\n        </ul>"
-        )
-
-    block = (
-        "\n      <h2>All current properties</h2>\n"
-        "      <p>Every property we are currently marketing, with a full details page for each.</p>\n"
-        + "\n".join(sections)
-        + "\n      "
-    )
-
-    new_src = re.sub(
-        re.escape(INDEX_START) + r".*?" + re.escape(INDEX_END),
-        INDEX_START + block + INDEX_END,
-        src,
-        flags=re.S,
-    )
-
-    if new_src != src:
-        with open(PROPERTIES_PAGE, "w") as f:
-            f.write(new_src)
-        print(f"Updated listing index in {PROPERTIES_PAGE} ({len(entries)} links)")
-    else:
-        print("Listing index already up to date")
-
-
 def index_meta(listing):
     """Short suffix shown after each link in the index — area, size, price."""
     bits = []
@@ -588,7 +523,6 @@ def main():
     write_sitemap(entries)
     print("Updated sitemap.xml")
 
-    write_listing_index(entries)
 
 
 if __name__ == "__main__":
