@@ -256,11 +256,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://cowanandrutter.com/listings/unit-6-talina-centre-units-6-12-the-talina-centre-bagleys-lane-cr-lst-106/</loc>
-    <lastmod>2026-08-25</lastmod>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://cowanandrutter.com/listings/unit-22-penthouse-suite-531-533-kings-road-london-cr-lst-113/</loc>
     <lastmod>2026-11-24</lastmod>
     <priority>0.6</priority>
@@ -268,6 +263,11 @@
   <url>
     <loc>https://cowanandrutter.com/listings/unit-319-the-plaza-535-kings-road-cr-lst-114/</loc>
     <lastmod>2026-11-25</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cowanandrutter.com/listings/unit-6-talina-centre-units-6-12-the-talina-centre-bagleys-lane-cr-lst-106/</loc>
+    <lastmod>2026-08-25</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
