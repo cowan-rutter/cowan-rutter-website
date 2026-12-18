@@ -118,6 +118,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     </div>
 
     {blurb_html}
+    {accommodation_html}
     {key_terms_html}
     {location_html}
 
@@ -284,6 +285,53 @@ def page_title(listing, address, status_label, duplicate=False):
     return f"{kind_label(listing)}{offer_phrase(listing, status_label)} — {where} | Cowan & Rutter"
 
 
+def sqm_text(value):
+    """Square metres as the particulars print them: whole above 100."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if v >= 100:
+        return f"{round(v):,}"
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def build_accommodation(listing, h3_style):
+    """The accommodation schedule, the same rows the particulars print.
+
+    Sent by the CRM already worked out, in both units, with a whole building
+    bringing its other units in. Nothing is added up or converted here, so the
+    website and the brochure cannot give two different totals.
+    """
+    rows = listing.get("accommodation") or []
+    if not rows:
+        return ""
+    cell = "padding:9px 12px 9px 0;border-bottom:1px solid rgba(14,31,68,.08);vertical-align:top"
+    num = cell + ";text-align:right;white-space:nowrap"
+    body = []
+    for r in rows:
+        label = esc(r.get("label") or "")
+        if r.get("status"):
+            label += f' <span style="color:#6b7590;font-size:.85em">({esc(r["status"])})</span>'
+        ft = f"{sqft_text(r['sqft'])} sq ft" if r.get("sqft") else "&ndash;"
+        m = f"{sqm_text(r['sqm'])} sq m" if r.get("sqm") else "&ndash;"
+        body.append(f'<tr><td style="{cell}">{label}</td>'
+                    f'<td style="{num}">{ft}</td><td style="{num}">{m}</td></tr>')
+    total = listing.get("accommodationTotal")
+    if total and len(rows) > 1:
+        strong = num + ";font-weight:600;border-bottom:0"
+        body.append(f'<tr><td style="{cell};font-weight:600;border-bottom:0">Total</td>'
+                    f'<td style="{strong}">{sqft_text(total["sqft"])} sq ft</td>'
+                    f'<td style="{strong}">{sqm_text(total["sqm"])} sq m</td></tr>')
+    return (f'<div style="margin-top:20px"><h2 style="{h3_style}">Accommodation</h2>'
+            f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.95rem;color:#3a4560">'
+            f'<caption style="position:absolute;left:-9999px">Floor areas, approximately</caption>'
+            f'<thead><tr><th scope="col" style="text-align:left;font-weight:500;padding:0 12px 6px 0;color:#6b7590">Floor / use</th>'
+            f'<th scope="col" colspan="2" style="text-align:right;font-weight:500;padding:0 12px 6px 0;color:#6b7590">Area</th></tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>'
+            f'<p style="margin:8px 0 0;font-size:.8rem;color:#6b7590">All areas are approximate.</p></div>')
+
+
 def size_text(listing):
     """'538 – 1,665' where the listing is a range of units, else its size."""
     lo, hi = listing.get("sizeFrom"), listing.get("sizeTo")
@@ -435,6 +483,8 @@ def build_page(listing, duplicate_titles=frozenset()):
 
     blurb_html = f'<div style="margin-top:20px"><h2 style="{h3_style}">Description</h2><p style="line-height:1.7;margin:0;white-space:pre-line">{esc(blurb.strip())}</p></div>' if blurb_plain else ""
 
+    accommodation_html = build_accommodation(listing, h3_style)
+
     key_terms = listing.get("keyTerms") or ""
     key_terms_html = ""
     if key_terms.strip():
@@ -542,6 +592,7 @@ def build_page(listing, duplicate_titles=frozenset()):
         image_block=image_block,
         facts_html=facts_html,
         blurb_html=blurb_html,
+        accommodation_html=accommodation_html,
         key_terms_html=key_terms_html,
         location_html=location_html,
         listing_id=esc(listing["id"]),
