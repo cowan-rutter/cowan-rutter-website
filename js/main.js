@@ -140,6 +140,17 @@
         })
       }).catch(function () { /* DB offline — email still sends fine */ });
 
+      // A bot filled the honeypot. The CRM drops it; the email copy must not
+      // go either, or the spam lands in the inbox anyway. Look successful so
+      // the bot has no reason to try again.
+      if ((data.company_website || '').trim()) {
+        var trapped = document.getElementById("form-success");
+        if (trapped) trapped.classList.add("show");
+        form.reset();
+        if (btn) { btn.textContent = 'Send Enquiry'; btn.disabled = false; }
+        return;
+      }
+
       if (typeof emailjs === 'undefined') {
         // The enquiry is already in the CRM; only the email copy is lost.
         if (btn) { btn.textContent = 'Sent'; }
