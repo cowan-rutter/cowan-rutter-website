@@ -22,6 +22,7 @@ Each page is a folder with an `index.html`, so URLs read `/services/`,
 | `services/` | Services |
 | `properties/` | Property search: every live listing, with filters, a map and a quick-view panel with the "Arrange a Viewing" form |
 | `listings/<slug>/` | One full page per listing (generated, see below) |
+| `offices-to-let/…`, `shops-to-let/…`, `industrial-units/…` | Area and property-type landing pages, e.g. "Offices to let in Fulham" (generated, see below) |
 | `team/`, `about/`, `clients/`, `testimonials/` | About the firm |
 | `contact/` | Contact details and the enquiry form |
 | `privacy-statement/`, `cookie-statement/` | Legal pages |
@@ -94,7 +95,16 @@ rather than guessing from the address. The full listing pages link to
    writes:
    - `listings/<slug>/index.html` for each live listing (plus
      `listings/_index.json`),
+   - the area landing pages (`scripts/area_pages.py`): what is available now
+     in each area and property type, and what Cowan & Rutter has recently let
+     or sold there. A listing's area comes from its postcode district (SW6 is
+     Fulham, SW10 and SW3 are Chelsea), or from "King's Road" in its address.
+     The pages' wording is written by hand in `PAGES` in that file. A page with
+     nothing to show is marked `noindex` until it has something,
    - `sitemap.xml`.
+
+   Before generating, it runs `scripts/test_area_pages.py`. If that fails,
+   nothing is published.
 
    It commits any changes to `main` as "Auto-update listing pages and sitemap".
    It can also be run by hand from the repository's Actions tab ("Run
