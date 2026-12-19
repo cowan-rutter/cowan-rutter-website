@@ -140,6 +140,11 @@
 
   /* ---- helpers ---- */
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
 
   function formatPrice(l) {
     // A property that has been let or sold shows that, not its old asking price.
@@ -190,8 +195,8 @@
   }
 
   function metaText(l) {
-    if (l.category === 'commercial') return cap(l.use) + ' · ' + sizeText(l) + ' sq ft';
-    return l.beds + ' bed · ' + l.baths + ' bath · ' + Number(l.sqft).toLocaleString('en-GB') + ' sq ft';
+    if (l.category === 'commercial') return esc(cap(l.use)) + ' · ' + sizeText(l) + ' sq ft';
+    return esc(l.beds) + ' bed · ' + esc(l.baths) + ' bath · ' + Number(l.sqft).toLocaleString('en-GB') + ' sq ft';
   }
 
   // Only ever show photographs actually uploaded against this listing. A
@@ -280,6 +285,29 @@
   // (DB unreachable/empty — keep the hardcoded list). The properties page
   // waits on this so it never flashes the hardcoded demo listings first.
   var CR_API_URL = 'https://web-production-3d01.up.railway.app/api/listings';
+
+  // The listings arrive from the CRM and are written into the page as HTML,
+  // so anything that is not plain text is checked here, once, before any page
+  // uses it: ids, the sale/let and category switches, numbers and links. A
+  // link must point at the CRM itself, so nothing in a listing can send a
+  // visitor or load a script from anywhere else.
+  var CRM_FILE = /^https:\/\/web-production-3d01\.up\.railway\.app\/[A-Za-z0-9\/_.\-]*(\?[A-Za-z0-9=&_.\-]*)?$/;
+  function crmUrl(u) { return (typeof u === 'string' && CRM_FILE.test(u)) ? u : null; }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : null; }
+  function cleanListing(l) {
+    if (!l || typeof l !== 'object' || !/^cr-lst-\d+$/.test(String(l.id))) return null;
+    l.id = String(l.id);
+    l.status = l.status === 'sale' ? 'sale' : 'let';
+    l.category = l.category === 'residential' ? 'residential' : 'commercial';
+    l.photos = (Array.isArray(l.photos) ? l.photos : []).map(crmUrl).filter(Boolean);
+    l.brochureUrl = crmUrl(l.brochureUrl);
+    l.floorPlanUrl = crmUrl(l.floorPlanUrl);
+    ['price', 'sqft', 'sizeFrom', 'sizeTo', 'beds', 'baths', 'pricePerSqft', 'yield',
+     'leaseYears', 'lat', 'lng'].forEach(function (k) {
+      if (l[k] !== undefined && l[k] !== null && l[k] !== '') l[k] = num(l[k]);
+    });
+    return l;
+  }
   window.CR_LIVE_STATUS = 'pending';
   function settleListings(status) {
     window.CR_LIVE_STATUS = status;
@@ -289,7 +317,8 @@
     fetch(CR_API_URL)
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (live) {
-        if (live && live.length) {
+        live = (Array.isArray(live) ? live : []).map(cleanListing).filter(Boolean);
+        if (live.length) {
           // Replace hardcoded listings with live DB data entirely (no duplicates)
           window.CR_LISTINGS = live;
           settleListings('live');
