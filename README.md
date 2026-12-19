@@ -95,13 +95,15 @@ rather than guessing from the address. The full listing pages link to
    runs `scripts/generate_listing_pages.py`. It reads `/api/listings` and
    writes:
    - `listings/<slug>/index.html` for each live listing (plus
-     `listings/_index.json`, and `listings/_live.json`, a copy of the CRM's
-     answer that the search page falls back on),
+     `listings/_index.json`),
    - `sitemap.xml`.
 
    It commits any changes to `main` as "Auto-update listing pages and sitemap".
    It can also be run by hand from the repository's Actions tab ("Run
    workflow").
+
+It also saves `listings/_live.json`, a copy of the CRM's answer, which the
+search page uses when the CRM cannot be reached.
 
 **Do not edit these generated files by hand.** The next run overwrites them.
 Change the listing in the CRM, or change the generator script, instead.

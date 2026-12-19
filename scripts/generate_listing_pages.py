@@ -763,6 +763,13 @@ def main():
         with urllib.request.urlopen(API_URL, timeout=30) as resp:
             listings = json.loads(resp.read())
 
+    # A copy of the CRM's answer, served by the website itself. The search
+    # page reads it only when the CRM cannot be reached, so visitors see what
+    # was on the market at most one run ago rather than nothing at all.
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(os.path.join(OUT_DIR, "_live.json"), "w") as f:
+        json.dump(listings, f, separators=(",", ":"), ensure_ascii=False)
+
     current_slugs = set()
     written = []
     entries = []
@@ -813,12 +820,6 @@ def main():
 
     with open(os.path.join(OUT_DIR, "_index.json"), "w") as f:
         json.dump(written, f)
-
-    # A copy of the CRM's answer, served by the website itself. The search
-    # page reads it only when the CRM cannot be reached, so visitors see what
-    # was on the market at most one run ago rather than nothing at all.
-    with open(os.path.join(OUT_DIR, "_live.json"), "w") as f:
-        json.dump(listings, f, separators=(",", ":"), ensure_ascii=False)
 
     write_sitemap(entries)
     print("Updated sitemap.xml")
