@@ -70,6 +70,14 @@ see it; bots tend to fill it in. When it is filled, the CRM silently drops the
 enquiry and the form sends no EmailJS copy either, but still shows the usual
 thank-you, so the bot sees nothing different.
 
+Both forms also require a believable name, email address and phone number, and
+show a message under any box that needs fixing. A name needs at least two
+letters and no digits; an email needs a real-looking domain such as
+`company.co.uk`; a phone number may be UK (10–11 digits starting 0, or +44) or
+international (10–15 digits). The checks are in `js/main.js` (`CR_ENQUIRY`),
+and the CRM applies the same rules again (`enquiry_checks.py`), so anything
+posted without the form is refused too. Keep the two in step.
+
 When an enquiry is about a particular listing, the form sends the listing id
 (`cr-lst-<n>`) as `ref`, so the CRM files the enquiry against that exact unit
 rather than guessing from the address. The full listing pages link to

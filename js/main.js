@@ -94,15 +94,87 @@
       .catch(function () {});
   })();
 
+  /* ---- Enquiry checks: a real name, email address and phone number ----
+     Used by the contact form here and the viewing form in property-search.js.
+     The CRM runs the same rules again (enquiry_checks.py in cr-property-db),
+     because anything can post to it without the form: keep the two in step. */
+  var ENQUIRY_MESSAGES = {
+    from_name:  'Please enter your full name.',
+    from_email: 'Please enter a valid email address, e.g. name@company.co.uk.',
+    phone:      'Please enter a valid phone number, e.g. 07700 900123 or +44 20 7349 6666.'
+  };
+  var EMAIL_RE = /^[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+
+  function nameOk(v) {
+    v = (v || '').trim();
+    return v.length <= 100 && (v.match(/\p{L}/gu) || []).length >= 2 && !/\d/.test(v);
+  }
+  function emailOk(v) {
+    v = (v || '').trim();
+    return v.length <= 254 && v.indexOf('..') === -1 && EMAIL_RE.test(v);
+  }
+  // UK or international, written however people write them. A UK number
+  // starting 0 has 10 or 11 digits, +44 has 12, anything else 10 to 15.
+  function phoneOk(v) {
+    v = (v || '').trim();
+    if (!v || !/^\+?[\d\s().-]+$/.test(v)) return false;
+    var digits = v.replace('(0)', '').replace(/\D/g, '');
+    if (new Set(digits).size < 3) return false;
+    if (v.charAt(0) === '+') return digits.indexOf('44') === 0 ? digits.length === 12 : digits.length >= 10 && digits.length <= 15;
+    if (digits.charAt(0) === '0') return digits.length === 10 || digits.length === 11;
+    return digits.length >= 10 && digits.length <= 15;
+  }
+
+  window.CR_ENQUIRY = {
+    problems: function (data) {
+      var p = {};
+      if (!nameOk(data.from_name))   p.from_name  = ENQUIRY_MESSAGES.from_name;
+      if (!emailOk(data.from_email)) p.from_email = ENQUIRY_MESSAGES.from_email;
+      if (!phoneOk(data.phone))      p.phone      = ENQUIRY_MESSAGES.phone;
+      return p;
+    },
+    // Puts each message under its box, focuses the first, and returns true
+    // when there is nothing to fix. A message clears as the box is edited.
+    check: function (formEl, data) {
+      var p = this.problems(data), first = null;
+      Object.keys(ENQUIRY_MESSAGES).forEach(function (name) {
+        var box = formEl.querySelector('[name="' + name + '"]');
+        if (!box) return;
+        var id = (box.id || formEl.id + '-' + name) + '-error';
+        var old = document.getElementById(id);
+        if (old) old.remove();
+        box.removeAttribute('aria-invalid');
+        box.removeAttribute('aria-describedby');
+        if (!p[name]) return;
+        var msg = document.createElement('p');
+        msg.className = 'enq-error'; msg.id = id; msg.textContent = p[name];
+        box.insertAdjacentElement('afterend', msg);
+        box.setAttribute('aria-invalid', 'true');
+        box.setAttribute('aria-describedby', id);
+        box.addEventListener('input', function clear() {
+          msg.remove(); box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby');
+          box.removeEventListener('input', clear);
+        });
+        if (!first) first = box;
+      });
+      if (first) first.focus();
+      return !first;
+    }
+  };
+
   /* ---- Contact form (EmailJS) ---- */
   var form = document.getElementById("contact-form");
   if (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      var data = Object.fromEntries(new FormData(form));
+      // A bot that filled the honeypot skips the checks and gets its usual
+      // thank-you below; people are asked to fix what is wrong.
+      if (!(data.company_website || '').trim() && !window.CR_ENQUIRY.check(form, data)) return;
+
       var btn = document.getElementById('contact-submit');
       if (btn) { btn.textContent = 'Sending…'; btn.disabled = true; }
 
-      var data = Object.fromEntries(new FormData(form));
       var params = new URLSearchParams(window.location.search);
 
       // Full listing pages link here as contact/?property=cr-lst-<n>. That id
