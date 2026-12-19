@@ -66,8 +66,9 @@ through EmailJS. The CRM copy does not depend on EmailJS, so an enquiry still
 reaches the CRM when an ad blocker stops the EmailJS script.
 
 Each form includes a hidden "honeypot" field, `company_website`. People never
-see it; bots tend to fill it in, and the CRM silently drops any enquiry where it
-is filled.
+see it; bots tend to fill it in. When it is filled, the CRM silently drops the
+enquiry and the form sends no EmailJS copy either, but still shows the usual
+thank-you, so the bot sees nothing different.
 
 When an enquiry is about a particular listing, the form sends the listing id
 (`cr-lst-<n>`) as `ref`, so the CRM files the enquiry against that exact unit

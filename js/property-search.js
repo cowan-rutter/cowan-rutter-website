@@ -387,8 +387,10 @@ function facts(l) {
         }).catch(function(){ /* CRM offline — the email copy still sends */ });
 
         var done = '<p style="color:#0e1f44;font-family:inherit;font-size:.95rem;padding:16px 0;text-align:center;">Thank you — we will be in touch shortly to arrange your viewing.</p>';
-        if (typeof emailjs === 'undefined') {
-          // The request is already in the CRM; only the email copy is lost.
+        // A bot filled the honeypot: the CRM drops it, and no email copy goes
+        // either. Show the usual thank-you so the bot sees nothing different.
+        if (typeof emailjs === 'undefined' || (d.company_website || '').trim()) {
+          // Otherwise: the request is already in the CRM; only the email copy is lost.
           viewForm.innerHTML = done;
           return;
         }
