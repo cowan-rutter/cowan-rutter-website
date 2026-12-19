@@ -269,7 +269,7 @@ function facts(l) {
             : '')
           +'<div class="ps-docs"><a class="ps-doc" href="/listings/'+listingSlug(l)+'/">🔗 View full details page</a></div>'
           +'<div class="ps-panel-actions" style="flex-direction:column;gap:0;">'
-          +'<form id="ps-view-form" style="width:100%;">'
+          +'<form id="ps-view-form" novalidate style="width:100%;">'
             +'<input type="hidden" name="property" value="'+esc(l.title)+' — '+esc(l.address)+', '+esc(l.postcode)+'">'
             +'<input type="hidden" name="transaction" value="'+(l.status||'let')+'">'
             +'<input type="hidden" name="category"    value="'+(l.category||'commercial')+'">'
@@ -281,9 +281,9 @@ function facts(l) {
             +'</div>'
             +'<p style="font-size:.82rem;line-height:1.55;color:#3a4560;margin:0 0 14px;">Please provide us with your requirements so we can arrange a viewing or, if this property is no longer suitable, find you the ideal alternative options.</p>'
             +'<div style="display:grid;gap:10px;margin-bottom:14px;">'
-              +'<input type="text" name="from_name" placeholder="Your name *" required style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
-              +'<input type="email" name="from_email" placeholder="Your email *" required style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
-              +'<input type="tel" name="phone" placeholder="Phone (optional)" style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
+              +'<input type="text" name="from_name" placeholder="Your name *" autocomplete="name" required style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
+              +'<input type="email" name="from_email" placeholder="Your email *" autocomplete="email" required style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
+              +'<input type="tel" name="phone" placeholder="Phone *" autocomplete="tel" required style="font-family:inherit;font-size:.88rem;padding:11px 14px;border:1px solid rgba(14,31,68,.18);background:#fff;width:100%;">'
               +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
                 +'<div>'
                   +'<label style="display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:#0e1f44;margin-bottom:6px;">Min Size</label>'
@@ -356,9 +356,13 @@ function facts(l) {
     if (viewForm) {
       viewForm.addEventListener('submit', function(e) {
         e.preventDefault();
+        var d = Object.fromEntries(new FormData(viewForm));
+        // A real name, email and phone number (the checks live in js/main.js).
+        // A bot that filled the honeypot skips them and gets the usual thank-you.
+        if (!(d.company_website || '').trim() && window.CR_ENQUIRY
+            && !window.CR_ENQUIRY.check(viewForm, d)) return;
         var btn = document.getElementById('ps-view-submit');
         if (btn) { btn.textContent = 'Sending…'; btn.disabled = true; }
-        var d = Object.fromEntries(new FormData(viewForm));
         var msgBody = 'Size requirement: ' + (d.sqft_min || 'No min') + ' – ' + (d.sqft_max || 'No max')
                     + '\nBudget: ' + (d.budget_min || 'No min') + ' – ' + (d.budget_max || 'No max')
                     + (d.message ? '\n\nAdditional requirements:\n' + d.message : '');

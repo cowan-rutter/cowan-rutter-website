@@ -619,6 +619,9 @@ section { position: relative; }
   font-size: 0.92rem;
 }
 .form-success.show { display: block; }
+/* Enquiry checks (js/main.js): the message under a box that needs fixing. */
+.enq-error { margin: 6px 0 0; font-size: 0.82rem; line-height: 1.4; color: #b3261e; text-align: left; }
+input[aria-invalid="true"] { border-color: #b3261e !important; }
 
 .map-embed {
   margin-top: 60px;
