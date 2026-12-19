@@ -27,7 +27,7 @@
   // postcode. Otherwise show the address plus postcode.
   function addrLine(l) {
     var pc = l.postcode || '';
-    if (l.address && l.address !== l.title) return esc(l.address) + (pc ? ', ' + pc : '');
+    if (l.address && l.address !== l.title) return esc(l.address) + (pc ? ', ' + esc(pc) : '');
     return esc(pc);
   }
   function find(arr, v) { for (var i = 0; i < arr.length; i++) if (arr[i].value === v) return arr[i]; return null; }

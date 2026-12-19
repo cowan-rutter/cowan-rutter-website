@@ -22,6 +22,11 @@
   }
   /* ---- helpers ---- */
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
 
   function formatPrice(l) {
     // A property that has been let or sold shows that, not its old asking price.
@@ -72,8 +77,8 @@
   }
 
   function metaText(l) {
-    if (l.category === 'commercial') return cap(l.use) + ' · ' + sizeText(l) + ' sq ft';
-    return l.beds + ' bed · ' + l.baths + ' bath · ' + Number(l.sqft).toLocaleString('en-GB') + ' sq ft';
+    if (l.category === 'commercial') return esc(cap(l.use)) + ' · ' + sizeText(l) + ' sq ft';
+    return esc(l.beds) + ' bed · ' + esc(l.baths) + ' bath · ' + Number(l.sqft).toLocaleString('en-GB') + ' sq ft';
   }
 
   // Only ever show photographs actually uploaded against this listing. A
@@ -165,6 +170,29 @@
      'snapshot', or 'fallback' (neither answered: nothing to show). */
   var CR_API_URL = 'https://web-production-3d01.up.railway.app/api/listings';
   var CR_SNAPSHOT_URL = '/listings/_live.json';
+
+  // The listings arrive from the CRM and are written into the page as HTML,
+  // so anything that is not plain text is checked here, once, before any page
+  // uses it: ids, the sale/let and category switches, numbers and links. A
+  // link must point at the CRM itself, so nothing in a listing can send a
+  // visitor or load a script from anywhere else.
+  var CRM_FILE = /^https:\/\/web-production-3d01\.up\.railway\.app\/[A-Za-z0-9\/_.\-]*(\?[A-Za-z0-9=&_.\-]*)?$/;
+  function crmUrl(u) { return (typeof u === 'string' && CRM_FILE.test(u)) ? u : null; }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : null; }
+  function cleanListing(l) {
+    if (!l || typeof l !== 'object' || !/^cr-lst-\d+$/.test(String(l.id))) return null;
+    l.id = String(l.id);
+    l.status = l.status === 'sale' ? 'sale' : 'let';
+    l.category = l.category === 'residential' ? 'residential' : 'commercial';
+    l.photos = (Array.isArray(l.photos) ? l.photos : []).map(crmUrl).filter(Boolean);
+    l.brochureUrl = crmUrl(l.brochureUrl);
+    l.floorPlanUrl = crmUrl(l.floorPlanUrl);
+    ['price', 'sqft', 'sizeFrom', 'sizeTo', 'beds', 'baths', 'pricePerSqft', 'yield',
+     'leaseYears', 'lat', 'lng'].forEach(function (k) {
+      if (l[k] !== undefined && l[k] !== null && l[k] !== '') l[k] = num(l[k]);
+    });
+    return l;
+  }
   window.CR_LIVE_STATUS = 'pending';
   function settleListings(status, list) {
     if (list) window.CR_LISTINGS = list;
@@ -176,7 +204,10 @@
       if (!r.ok) throw new Error(url + ' ' + r.status);
       return r.json();
     }).then(function (list) {
-      if (!list || !list.length) throw new Error(url + ' empty');
+      // The same checks whichever source answered: the snapshot is the
+      // CRM's data too, and is written into the page the same way.
+      list = (Array.isArray(list) ? list : []).map(cleanListing).filter(Boolean);
+      if (!list.length) throw new Error(url + ' empty');
       return list;
     });
   }
