@@ -1,0 +1,37 @@
+/* Area and property-type landing pages (scripts/area_pages.py), and the
+   area links on each listing page. Builds on styles.css and
+   property-search.css; only what those don't already cover. */
+
+/* The cards here are static HTML, with no search script to fade them in. */
+.area-page .ps-card-media img { opacity: 1; }
+.area-page .ps-card { cursor: default; }
+
+.area-crumbs { font-size: .78rem; letter-spacing: .08em; color: rgba(255,255,255,.7); margin-bottom: 22px; }
+.area-crumbs a { color: rgba(255,255,255,.85); text-decoration: none; }
+.area-crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.area-page .page-hero p + p { margin-top: 12px; }
+
+.area-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.area-head h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
+.area-link { font-size: .85rem; letter-spacing: .06em; color: var(--ink); }
+
+.area-record h2, .area-local h2, .area-more h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-top: 8px; }
+.area-record-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 40px; }
+.area-record-list li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.area-record-list a { color: var(--ink); text-decoration: none; }
+.area-record-list a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.area-record-list span { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+
+.area-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.area-columns p { color: var(--muted); margin: 18px 0 28px; }
+
+.area-more { padding-top: 72px; padding-bottom: 72px; }
+.area-more-list { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.area-more-list a { color: var(--ink); }
+
+.listing-area-links { margin-top: 22px; font-size: .9rem; }
+.listing-area-links a { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .area-columns { grid-template-columns: 1fr; gap: 48px; }
+}

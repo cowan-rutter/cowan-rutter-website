@@ -84,6 +84,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../css/styles.css" />
   <link rel="stylesheet" href="../../css/property-search.css" />
+  <link rel="stylesheet" href="../../css/area.css" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="/favicon-512.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -135,6 +136,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       </button>
       <a href="../../properties/" class="btn btn-light" style="margin-left:12px">&larr; Back to all properties</a>
     </div>
+    {area_links}
   </section>
 
 {footer}
@@ -297,6 +299,20 @@ def sqft_text(value):
         return f"{int(float(value)):,}"
     except (TypeError, ValueError):
         return str(value)
+
+
+def area_links_html(listing):
+    """'More offices to let in Fulham' links, for the area pages this listing
+    appears on. Kept on let and sold units too: their visitors are the ones
+    most in need of somewhere else to look."""
+    import area_pages
+    pages = area_pages.pages_for(listing)
+    if not pages:
+        return ""
+    links = " &middot; ".join(
+        f'<a href="{area_pages.url_of(p)}">More {esc(p["h1"][0].lower() + p["h1"][1:])}</a>'
+        for p in pages)
+    return f'<p class="listing-area-links">{links}</p>'
 
 
 def build_page(listing, duplicate_titles=frozenset()):
@@ -545,6 +561,7 @@ def build_page(listing, duplicate_titles=frozenset()):
         key_terms_html=key_terms_html,
         location_html=location_html,
         listing_id=esc(listing["id"]),
+        area_links=area_links_html(listing),
         footer=footer,
     )
     return slug, page
@@ -582,6 +599,35 @@ PROPERTIES_PAGE = os.path.join("properties", "index.html")
 STATUS_RANK = {"under-offer": 3, "sold": 4, "sold-stc": 4, "let-agreed": 5, "withdrawn": 6}
 
 
+def card_html(l):
+    """One property card, as the search page draws it. Also used by the area
+    pages (scripts/area_pages.py), so a card looks the same everywhere."""
+    address = l.get("title") or l.get("address") or "Property"
+    href = f"/{OUT_DIR}/{slugify(address + '-' + l['id'])}/"
+    photos = l.get("photos") or []
+    img = esc(sized(photos[0], 760)) if photos else "/img/no-photo.svg"
+    s = str(l.get("listingStatus") or "available").lower().replace(" ", "-")
+    label = {"under-offer": "Under Offer", "let-agreed": "Let Agreed", "sold": "Sold",
+             "sold-stc": "Sold STC", "withdrawn": "Withdrawn"}.get(
+        s, "For Sale" if l.get("status") == "sale" else "To Let")
+    mod = " ps-badge--uo" if s == "under-offer" else (" ps-badge--sold" if label in ("Let Agreed", "Sold", "Sold STC", "Withdrawn") else "")
+    addr = (l.get("address") or "").strip()
+    pc = l.get("postcode") or ""
+    addr_line = esc(addr) + (", " + esc(pc) if pc else "") if addr and addr != address else esc(pc)
+    meta = esc((l.get("use") or "").capitalize())
+    if l.get("sqft"):
+        meta += f" · {size_text(l)} sq ft"
+    return (
+        f'<article class="ps-card" data-static="1"><div class="ps-card-media">'
+        f'<img src="{img}" alt="{esc(address)}" loading="lazy" decoding="async">'
+        f'<div class="ps-badges"><span class="ps-badge{mod}">{label}</span></div></div>'
+        f'<div class="ps-card-body"><div class="ps-price">{fmt_price(l)}</div>'
+        f'<div class="ps-title"><a class="ps-card-link" href="{href}">{esc(address)}</a></div>'
+        f'<div class="ps-addr">{addr_line}</div><div class="ps-rule"></div>'
+        f'<div class="ps-meta">{meta}</div></div></article>'
+    )
+
+
 def write_cards(listings):
     """Write the commercial property cards into the search page itself.
 
@@ -609,32 +655,7 @@ def write_cards(listings):
             and l.get("category", "commercial") != "residential"]
     live.sort(key=lambda l: str(l.get("added") or ""), reverse=True)
     live.sort(key=rank)
-    cards = []
-    for l in live:
-        address = l.get("title") or l.get("address") or "Property"
-        href = f"/{OUT_DIR}/{slugify(address + '-' + l['id'])}/"
-        photos = l.get("photos") or []
-        img = esc(sized(photos[0], 760)) if photos else "/img/no-photo.svg"
-        s = str(l.get("listingStatus") or "available").lower().replace(" ", "-")
-        label = {"under-offer": "Under Offer", "let-agreed": "Let Agreed", "sold": "Sold",
-                 "sold-stc": "Sold STC", "withdrawn": "Withdrawn"}.get(
-            s, "For Sale" if l.get("status") == "sale" else "To Let")
-        mod = " ps-badge--uo" if s == "under-offer" else (" ps-badge--sold" if label in ("Let Agreed", "Sold", "Sold STC", "Withdrawn") else "")
-        addr = (l.get("address") or "").strip()
-        pc = l.get("postcode") or ""
-        addr_line = esc(addr) + (", " + esc(pc) if pc else "") if addr and addr != address else esc(pc)
-        meta = esc((l.get("use") or "").capitalize())
-        if l.get("sqft"):
-            meta += f" · {size_text(l)} sq ft"
-        cards.append(
-            f'<article class="ps-card" data-static="1"><div class="ps-card-media">'
-            f'<img src="{img}" alt="{esc(address)}" loading="lazy" decoding="async">'
-            f'<div class="ps-badges"><span class="ps-badge{mod}">{label}</span></div></div>'
-            f'<div class="ps-card-body"><div class="ps-price">{fmt_price(l)}</div>'
-            f'<div class="ps-title"><a class="ps-card-link" href="{href}">{esc(address)}</a></div>'
-            f'<div class="ps-addr">{addr_line}</div><div class="ps-rule"></div>'
-            f'<div class="ps-meta">{meta}</div></div></article>'
-        )
+    cards = [card_html(l) for l in live]
     block = "\n" + "\n".join(cards) + "\n"
     new_src = re.sub(re.escape(CARDS_START) + r".*?" + re.escape(CARDS_END),
                      lambda m: CARDS_START + block + CARDS_END, src, flags=re.S)
@@ -730,9 +751,10 @@ def write_sitemap(entries):
         )
     for entry in entries:
         lastmod = entry.get("lastmod") or today
+        priority = entry.get("priority") or "0.6"
         urls.append(
             f"  <url>\n    <loc>{SITE_URL}{entry['path']}</loc>\n"
-            f"    <lastmod>{lastmod}</lastmod>\n    <priority>0.6</priority>\n  </url>"
+            f"    <lastmod>{lastmod}</lastmod>\n    <priority>{priority}</priority>\n  </url>"
         )
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n"
     with open("sitemap.xml", "w") as f:
@@ -814,7 +836,11 @@ def main():
     with open(os.path.join(OUT_DIR, "_index.json"), "w") as f:
         json.dump(written, f)
 
-    write_sitemap(entries)
+    import area_pages
+    area_entries = area_pages.write_area_pages(listings)
+    area_pages.write_area_links(COMMERCIAL_PAGE)
+
+    write_sitemap(area_entries + entries)
     print("Updated sitemap.xml")
 
     write_cards(listings)
