@@ -118,7 +118,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     </div>
 
     {blurb_html}
-    {key_terms_html}
+    {key_terms_html}{sale_terms_html}
     {location_html}
 
     <div style="margin-top:40px;padding-top:28px;border-top:1px solid rgba(14,31,68,.1)">
@@ -441,6 +441,14 @@ def build_page(listing, duplicate_titles=frozenset()):
         items = "".join(f"<li>{esc(t.strip())}</li>" for t in re.split(r"[\r\n·]+", key_terms) if t.strip())
         key_terms_html = f'<div style="margin-top:20px"><h2 style="{h3_style}">Key Terms</h2><ul style="padding-left:20px;margin:0">{items}</ul></div>'
 
+    # Possession and Lease Terms: sent by the CRM for sales only, as typed
+    # (line breaks kept). Either is left off when it is empty.
+    sale_terms_html = "".join(
+        f'<div style="margin-top:20px"><h2 style="{h3_style}">{title}</h2><p style="line-height:1.7;margin:0;white-space:pre-line">{esc(text.strip())}</p></div>'
+        for title, text in (("Possession", listing.get("possession") or ""),
+                            ("Lease Terms", listing.get("leaseTerms") or ""))
+        if text.strip())
+
     location_text = listing.get("locationText") or ""
     location_html = ""
     if location_text.strip():
@@ -543,6 +551,7 @@ def build_page(listing, duplicate_titles=frozenset()):
         facts_html=facts_html,
         blurb_html=blurb_html,
         key_terms_html=key_terms_html,
+        sale_terms_html=sale_terms_html,
         location_html=location_html,
         listing_id=esc(listing["id"]),
         footer=footer,
