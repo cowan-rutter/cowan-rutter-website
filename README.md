@@ -35,8 +35,10 @@ Shared files:
 - `css/styles.css`: site-wide styles. `css/property-search.css` and
   `css/leaflet.css` are for the property search page and its map.
 - `js/main.js`: navigation, footer and the contact form.
-- `js/listings.js`: loads the live listings from the CRM for the search page,
-  with a built-in list as a fallback if the CRM cannot be reached.
+- `js/listings.js`: loads the live listings from the CRM for the search page.
+  If the CRM cannot be reached it uses `listings/_live.json`, the generator's
+  copy of the same data (at most 30 minutes old). No listings are kept in the
+  script itself.
 - `js/property-search.js`: the search page itself, including the viewing form.
 - `js/listing-gallery.js`, `js/listing-share.js`: photo gallery and share button
   on the full listing pages.
@@ -57,7 +59,7 @@ The site uses three CRM endpoints, all on
 The CRM only accepts browser requests to its `/api/` addresses from
 `https://cowanandrutter.com` and `https://www.cowanandrutter.com`. A copy of the
 site served from any other address (a preview, or a local copy) shows the
-fallback listings and cannot send enquiries to the CRM.
+listings from `listings/_live.json` and cannot send enquiries to the CRM.
 
 ### Enquiries
 
@@ -100,6 +102,9 @@ rather than guessing from the address. The full listing pages link to
    It can also be run by hand from the repository's Actions tab ("Run
    workflow").
 
+It also saves `listings/_live.json`, a copy of the CRM's answer, which the
+search page uses when the CRM cannot be reached.
+
 **Do not edit these generated files by hand.** The next run overwrites them.
 Change the listing in the CRM, or change the generator script, instead.
 
@@ -119,4 +124,5 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. Because of the CRM's address restriction above,
-a local copy shows the fallback listings and its forms do not reach the CRM.
+a local copy shows the listings from `listings/_live.json` and its forms do not
+reach the CRM.

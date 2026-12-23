@@ -1,6 +1,6 @@
 /* Cowan & Rutter — property listings + filter/sort helpers.
    Exposes window.CR_LISTINGS and window.CR.
-   To add or edit a listing, update the array below. */
+   Listings come from the CRM (see the fetch near the end); none are kept here. */
 (function () {
 
   function img(p, w, h) {
@@ -20,124 +20,6 @@
     if (/^img\//.test(p)) return '/' + p;
     return 'https://images.unsplash.com/' + p + '?auto=format&fit=crop&w=' + (w || 900) + '&h=' + (h || 640) + '&q=80';
   }
-  var EX = ['photo-1497366216548-37526070297c','photo-1497366412874-3415097a27e7','photo-1497366754035-f200968a6e72','photo-1497366811353-6870744d04b2'];
-
-  var L = [
-
-    { id:'cr-c01', featured:true,  category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Units 1–3, Plato Place', area:'Fulham', postcode:'SW6 4TU', address:'72–74 St Dionis Road',
-      price:98800, priceUnit:'pa', sqft:2470, lat:51.4753, lng:-0.2012, added:'2026-06-22',
-      photo:'photo-1497366216548-37526070297c',
-      photos:['img/listings/cr-c01/01.jpg','img/listings/cr-c01/02.jpg','img/listings/cr-c01/03.jpg','img/listings/cr-c01/04.jpg','img/listings/cr-c01/05.jpg','img/listings/cr-c01/06.jpg','img/listings/cr-c01/07.jpg'],
-      blurb:'Bright, spacious office space just off Parsons Green, offering excellent natural light in a quiet yet well-connected Fulham location.' },
-
-    { id:'cr-c02', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Lockside House', area:'Chelsea Creek', postcode:'SW6 2XD', address:'1 Thurstan Street',
-      price:42120, priceUnit:'pa', sqft:936, lat:51.4734, lng:-0.1818, added:'2026-06-22',
-      photo:'photo-1497366412874-3415097a27e7',
-      photos:['img/listings/cr-c02/01.jpg','img/listings/cr-c02/02.jpg','img/listings/cr-c02/03.jpg','img/listings/cr-c02/04.jpg','img/listings/cr-c02/05.jpg','img/listings/cr-c02/06.jpg','img/listings/cr-c02/07.jpg','img/listings/cr-c02/08.jpg','img/listings/cr-c02/09.jpg','img/listings/cr-c02/10.jpg','img/listings/cr-c02/11.jpg','img/listings/cr-c02/12.jpg','img/listings/cr-c02/13.jpg','img/listings/cr-c02/14.jpg','img/listings/cr-c02/15.jpg','img/listings/cr-c02/16.jpg','img/listings/cr-c02/17.jpg','img/listings/cr-c02/18.jpg','img/listings/cr-c02/19.jpg','img/listings/cr-c02/20.jpg'],
-      blurb:'Fully fitted and furnished ground floor commercial unit within the prestigious Chelsea Creek development — ready to occupy immediately.' },
-
-    { id:'cr-c03', featured:true,  category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Unit 202–203, Harbour Yard', area:'Chelsea Harbour', postcode:'SW10 0XD', address:'Harbour Yard',
-      price:7565, priceUnit:'pcm', sqft:1665, lat:51.4737, lng:-0.1837, added:'2026-06-22',
-      photo:'photo-1497366754035-f200968a6e72',
-      photos:['img/listings/cr-c03/01.jpg','img/listings/cr-c03/02.jpg','img/listings/cr-c03/03.jpg','img/listings/cr-c03/04.jpg','img/listings/cr-c03/05.jpg','img/listings/cr-c03/06.jpg','img/listings/cr-c03/07.jpg','img/listings/cr-c03/08.jpg','img/listings/cr-c03/09.jpg','img/listings/cr-c03/10.jpg','img/listings/cr-c03/11.jpg','img/listings/cr-c03/12.jpg','img/listings/cr-c03/13.jpg'],
-      blurb:'Duplex office suite to let in Harbour Yard, Chelsea Harbour — modern riverside workspace in a prestigious West London location with stunning waterfront views.' },
-
-    { id:'cr-c08', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Suite 7, Station Court', area:'Fulham', postcode:'SW6 2PY', address:'2 Station Court',
-      price:750, priceUnit:'pcm', sqft:430, lat:51.4726, lng:-0.1789, added:'2026-06-22',
-      photo:'photo-1497366811353-6870744d04b2',
-      photos:['img/listings/cr-c08/01.jpg'],
-      blurb:'Modern self-contained office to let next to Imperial Wharf — comfort cooling, kitchenette and excellent transport links to central London.' },
-
-    { id:'cr-c09', featured:true,  category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Furniture & Arts Building — First Floor', area:'Chelsea', postcode:'SW10 0TZ', address:'533 Kings Road',
-      price:110000, priceUnit:'pa', sqft:3142, lat:51.4891, lng:-0.1836, added:'2026-06-22',
-      photo:'photo-1555396273-367ea4eb4db5',
-      photos:['img/listings/cr-c09/01.jpg','img/listings/cr-c09/02.jpg','img/listings/cr-c09/03.jpg','img/listings/cr-c09/04.jpg','img/listings/cr-c09/05.jpg','img/listings/cr-c09/06.jpg','img/listings/cr-c09/07.jpg','img/listings/cr-c09/08.jpg','img/listings/cr-c09/09.jpg','img/listings/cr-c09/10.jpg','img/listings/cr-c09/11.jpg','img/listings/cr-c09/12.jpg','img/listings/cr-c09/13.jpg','img/listings/cr-c09/14.jpg','img/listings/cr-c09/15.jpg'],
-      blurb:'First floor office, showroom and leisure space on the King\'s Road — an exceptional opportunity in one of Chelsea\'s most celebrated buildings.' },
-
-    { id:'cr-c10', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'591–593 Kings Road', area:'Chelsea', postcode:'SW6 2EH', address:'591–593 Kings Road',
-      price:23500, priceUnit:'pa', sqft:518, lat:51.4809, lng:-0.1938, added:'2026-06-22',
-      photo:'photo-1497366216548-37526070297c',
-      photos:['img/listings/cr-c10/01.jpg','img/listings/cr-c10/02.jpg','img/listings/cr-c10/03.jpg','img/listings/cr-c10/04.jpg','img/listings/cr-c10/05.jpg','img/listings/cr-c10/06.jpg','img/listings/cr-c10/07.jpg'],
-      blurb:'Prime fitted office space in the Chelsea Design Quarter — high-quality workspace on a prestigious stretch of the King\'s Road.' },
-
-    { id:'cr-c13', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Worlds End Studios', area:'Chelsea', postcode:'SW10 0RJ', address:'132–134 Lots Road',
-      price:1400, priceUnit:'pcm', priceDisplay:'From £1,400 pcm', sqft:580, lat:51.4800, lng:-0.1854, added:'2026-06-22',
-      photo:'photo-1497366754035-f200968a6e72',
-      photos:['img/listings/cr-c13/01.jpg','img/listings/cr-c13/02.jpg','img/listings/cr-c13/03.jpg','img/listings/cr-c13/04.jpg','img/listings/cr-c13/05.jpg','img/listings/cr-c13/06.jpg','img/listings/cr-c13/07.jpg','img/listings/cr-c13/08.jpg','img/listings/cr-c13/09.jpg','img/listings/cr-c13/10.jpg','img/listings/cr-c13/11.jpg','img/listings/cr-c13/12.jpg'],
-      blurb:'Modern serviced office suites to rent in Chelsea on sought-after Lots Road, moments from the King\'s Road and the River Thames. Various sizes available.' },
-
-    { id:'cr-c15', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Bishops Park House — Suite A', area:'Fulham', postcode:'SW6 3JH', address:'25–29 Fulham High Street',
-      price:37625, priceUnit:'pa', sqft:1075, lat:51.4693, lng:-0.2173, added:'2026-06-22',
-      photo:'photo-1497366216548-37526070297c',
-      photos:['img/listings/cr-c15/01.jpg','img/listings/cr-c15/02.jpg','img/listings/cr-c15/03.jpg','img/listings/cr-c15/04.jpg'],
-      blurb:'Recently refurbished open-plan office to let in the heart of Fulham — bright, modern space in a purpose-built scheme with excellent access.' },
-
-    { id:'cr-c19', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Unit 10, Plato Place', area:'Fulham', postcode:'SW6 4TU', address:'72–74 St Dionis Road',
-      price:45000, priceUnit:'pa', sqft:1282, lat:51.4754, lng:-0.2013, added:'2026-06-22',
-      photo:'photo-1497366811353-6870744d04b2',
-      photos:['img/listings/cr-c19/01.jpg','img/listings/cr-c19/02.jpg','img/listings/cr-c19/03.jpg','img/listings/cr-c19/04.jpg','img/listings/cr-c19/05.jpg'],
-      blurb:'Top floor E Class office space in Fulham — bright and well-appointed with exceptional natural light and excellent transport connections.' },
-
-    { id:'cr-c21', featured:true,  category:'commercial', status:'sale', listingStatus:'available',
-      type:'Industrial Unit', use:'industrial',
-      title:'Units 6 & 12, The Talina Centre', area:'Fulham', postcode:'SW6 2BW', address:'Bagleys Lane',
-      price:1300000, priceUnit:'sale', priceDisplay:'OIRO £1,300,000', sqft:3816, lat:51.4780, lng:-0.1947, added:'2026-06-22',
-      photo:'photo-1586528116311-ad8dd3c8310d',
-      photos:['img/listings/cr-c21/01.jpg'],
-      blurb:'Warehouses and offices for sale at The Talina Centre — a substantial industrial and office freehold of 3,816 sq ft (361.8 sq m) in Fulham SW6.' },
-
-    { id:'cr-c22', featured:false, category:'commercial', status:'sale', listingStatus:'available',
-      type:'Industrial Unit', use:'industrial',
-      title:'Hurlingham Business Park — Unit 6', area:'Fulham', postcode:'SW6 3DU', address:'Sulivan Road',
-      price:1350000, priceUnit:'sale', priceDisplay:'OIRO £1,350,000', sqft:2867, lat:51.4706, lng:-0.2050, added:'2026-06-22',
-      photo:'photo-1486406146926-c627a92ad1ab',
-      photos:['img/listings/cr-c22/01.jpg','img/listings/cr-c22/02.jpg','img/listings/cr-c22/03.jpg','img/listings/cr-c22/04.jpg','img/listings/cr-c22/05.jpg','img/listings/cr-c22/06.jpg','img/listings/cr-c22/07.jpg','img/listings/cr-c22/08.jpg','img/listings/cr-c22/09.jpg','img/listings/cr-c22/10.jpg'],
-      blurb:'Warehouse, studio and offices for sale — a self-contained freehold unit of 2,867 sq ft at Hurlingham Business Park in Fulham SW6.' },
-
-    { id:'cr-c25', featured:false, category:'commercial', status:'let', listingStatus:'under-offer',
-      type:'Office Suite', use:'office',
-      title:'Unit 2, Marlin House', area:'Fulham', postcode:'SW6 3BN', address:'40 Peterborough Road',
-      price:12500, priceUnit:'pa', sqft:236, lat:51.4779, lng:-0.1948, added:'2026-06-01',
-      photo:'photo-1497366412874-3415097a27e7',
-      photos:['img/listings/cr-c25/01.jpg','img/listings/cr-c25/02.jpg','img/listings/cr-c25/03.jpg','img/listings/cr-c25/04.jpg','img/listings/cr-c25/05.jpg','img/listings/cr-c25/06.jpg','img/listings/cr-c25/07.jpg','img/listings/cr-c25/08.jpg','img/listings/cr-c25/09.jpg','img/listings/cr-c25/10.jpg','img/listings/cr-c25/11.jpg'],
-      blurb:'Fully serviced and fitted office space at Marlin House, Fulham — close to Fulham Broadway and Parsons Green station. Currently under offer.' },
-
-    { id:'cr-c29', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Office Suite', use:'office',
-      title:'Solon House — Ground Floor Suites', area:'Fulham', postcode:'SW6 3BN', address:'40 Peterborough Road',
-      price:7500, priceUnit:'pa', priceDisplay:'From £7,500 per annum', sqft:360, lat:51.4779, lng:-0.1949, added:'2026-07-14',
-      photo:'photo-1497366216548-37526070297c',
-      photos:['img/listings/cr-new-solon/01.jpg','img/listings/cr-new-solon/02.jpg','img/listings/cr-new-solon/03.jpg','img/listings/cr-new-solon/04.jpg','img/listings/cr-new-solon/05.jpg','img/listings/cr-new-solon/06.jpg'],
-      blurb:'Refurbished ground floor serviced office suites on Peterborough Road, Parsons Green — dual air-conditioning, meeting room, kitchen and shower facilities, ideal for small businesses and creative occupiers.' },
-
-    { id:'cr-c30', featured:false, category:'commercial', status:'let', listingStatus:'available',
-      type:'Retail Unit', use:'retail',
-      title:'57B New Kings Road', area:'Fulham', postcode:'SW6 4SE', address:'57B New Kings Road',
-      price:36000, priceUnit:'pa', sqft:1025, lat:51.4737, lng:-0.1965, added:'2026-07-14',
-      photo:'photo-1497366754035-f200968a6e72',
-      photos:['img/listings/cr-new-57b/01.jpg','img/listings/cr-new-57b/02.jpg','img/listings/cr-new-57b/03.jpg','img/listings/cr-new-57b/04.jpg','img/listings/cr-new-57b/05.jpg','img/listings/cr-new-57b/06.jpg'],
-      blurb:'Self-contained E Class unit opposite Eel Brook Common, arranged over ground and lower ground floors with a fully glazed shopfront — excellent natural light and outstanding street visibility.' }
-
-  ];
-
   /* ---- helpers ---- */
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function esc(s) {
@@ -276,15 +158,18 @@
     }
   }
 
-  window.CR_LISTINGS = L;
+  window.CR_LISTINGS = [];
 
-  /* ── Live DB fetch ──────────────────────────────────────────────────────────
-     Any property marked "List on website" in the database will automatically
-     appear here. Falls back to hardcoded listings if DB is offline.          */
-  // 'pending' until the fetch settles, then 'live' (DB data) or 'fallback'
-  // (DB unreachable/empty — keep the hardcoded list). The properties page
-  // waits on this so it never flashes the hardcoded demo listings first.
+  /* ── Listings: the CRM, else the website's own copy ────────────────────────
+     Every property marked "Show on website" in the CRM comes from its API.
+     If the CRM cannot be reached, the page uses /listings/_live.json: the
+     same data, saved by the listing generator every 30 minutes. There is no
+     hard-coded list: one went out of date and showed let properties as
+     available.
+     CR_LIVE_STATUS is 'pending' until one of them answers, then 'live',
+     'snapshot', or 'fallback' (neither answered: nothing to show). */
   var CR_API_URL = 'https://web-production-3d01.up.railway.app/api/listings';
+  var CR_SNAPSHOT_URL = '/listings/_live.json';
 
   // The listings arrive from the CRM and are written into the page as HTML,
   // so anything that is not plain text is checked here, once, before any page
@@ -309,24 +194,31 @@
     return l;
   }
   window.CR_LIVE_STATUS = 'pending';
-  function settleListings(status) {
+  function settleListings(status, list) {
+    if (list) window.CR_LISTINGS = list;
     window.CR_LIVE_STATUS = status;
     document.dispatchEvent(new CustomEvent('cr:listings-updated'));
   }
+  function getList(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error(url + ' ' + r.status);
+      return r.json();
+    }).then(function (list) {
+      // The same checks whichever source answered: the snapshot is the
+      // CRM's data too, and is written into the page the same way.
+      list = (Array.isArray(list) ? list : []).map(cleanListing).filter(Boolean);
+      if (!list.length) throw new Error(url + ' empty');
+      return list;
+    });
+  }
   if (typeof fetch !== 'undefined') {
-    fetch(CR_API_URL)
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (live) {
-        live = (Array.isArray(live) ? live : []).map(cleanListing).filter(Boolean);
-        if (live.length) {
-          // Replace hardcoded listings with live DB data entirely (no duplicates)
-          window.CR_LISTINGS = live;
-          settleListings('live');
-        } else {
-          settleListings('fallback');
-        }
-      })
-      .catch(function () { settleListings('fallback'); });
+    getList(CR_API_URL)
+      .then(function (list) { settleListings('live', list); })
+      .catch(function () {
+        return getList(CR_SNAPSHOT_URL)
+          .then(function (list) { settleListings('snapshot', list); })
+          .catch(function () { settleListings('fallback'); });
+      });
   } else {
     window.CR_LIVE_STATUS = 'fallback';
   }
